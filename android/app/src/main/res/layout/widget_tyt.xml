@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/root" android:layout_width="match_parent" android:layout_height="match_parent"
+    android:background="@drawable/w_solid" android:padding="16dp" android:orientation="vertical">
+    <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
+        android:text="SORU BUGÜN" android:textColor="#F0894A" android:textSize="10.5sp" android:fontFamily="monospace" android:letterSpacing="0.04"/>
+    <LinearLayout android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1"
+        android:orientation="horizontal" android:gravity="center_vertical">
+        <FrameLayout android:layout_width="72dp" android:layout_height="72dp">
+            <ProgressBar android:id="@+id/ring" style="?android:attr/progressBarStyleHorizontal"
+                android:layout_width="match_parent" android:layout_height="match_parent"
+                android:max="100" android:progress="0" android:indeterminate="false" android:progressDrawable="@drawable/w_ring"/>
+            <TextView android:id="@+id/count" android:layout_width="wrap_content" android:layout_height="wrap_content"
+                android:layout_gravity="center" android:text="0" android:textColor="#F1EEE8" android:textSize="18sp" android:fontFamily="sans-serif-medium"/>
+        </FrameLayout>
+        <TextView android:id="@+id/target" android:layout_width="wrap_content" android:layout_height="wrap_content"
+            android:layout_marginStart="12dp" android:textColor="#A19C92" android:textSize="12sp" android:fontFamily="monospace"/>
+    </LinearLayout>
+    <TextView android:id="@+id/week" android:layout_width="wrap_content" android:layout_height="wrap_content"
+        android:textColor="#A19C92" android:textSize="11.5sp"/>
+</LinearLayout>

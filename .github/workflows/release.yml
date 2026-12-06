@@ -1,0 +1,74 @@
+name: Release
+
+# Push a tag like v0.1.0 (or run it from Actions) to build a signed arm64 APK
+# and publish it as a GitHub Release. Download link that is always newest:
+# https://github.com/FormulaSea/Planner/releases/latest/download/Planner.apk
+on:
+  push:
+    tags: ["v*.*.*"]
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "Version, like 0.2.0"
+        required: true
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Version
+        id: v
+        shell: bash
+        run: |
+          if [ "${{ github.event_name }}" = "push" ]; then V="${GITHUB_REF_NAME#v}"; else V="${{ inputs.version }}"; V="${V#v}"; fi
+          [[ "$V" =~ ^([0-9]+)\.([0-9]+)\.([0-9]+)$ ]] || { echo "::error::Bad version $V"; exit 1; }
+          B=$(( ${BASH_REMATCH[1]} * 10000 + ${BASH_REMATCH[2]} * 100 + ${BASH_REMATCH[3]} ))
+          echo "version=$V" >> "$GITHUB_OUTPUT"
+          echo "build=$B" >> "$GITHUB_OUTPUT"
+      - name: Signing key
+        shell: bash
+        env:
+          KS: ${{ secrets.PL_KEYSTORE_BASE64 }}
+          KP: ${{ secrets.PL_KEYSTORE_PASSWORD }}
+          KA: ${{ secrets.PL_KEY_ALIAS }}
+        run: |
+          # Uses repository secrets when set; otherwise the key in tool/planner.jks.
+          if [ -n "$KS" ]; then
+            printf '%s' "$KS" | tr -d ' \r\n' | base64 -d > "$RUNNER_TEMP/release.jks"
+            echo "PL_KEYSTORE_PATH=$RUNNER_TEMP/release.jks" >> "$GITHUB_ENV"
+            echo "PL_KEYSTORE_PASSWORD=$KP" >> "$GITHUB_ENV"
+            echo "PL_KEY_PASSWORD=$KP" >> "$GITHUB_ENV"
+            echo "PL_KEY_ALIAS=$KA" >> "$GITHUB_ENV"
+          fi
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+      - run: flutter create . --org com.formulasea --project-name planner --platforms android
+      - run: python3 tool/patch_android.py
+      - run: flutter pub get
+      - name: Build
+        run: |
+          flutter build apk --release --target-platform android-arm64 \
+            --build-name=${{ steps.v.outputs.version }} --build-number=${{ steps.v.outputs.build }}
+          cp build/app/outputs/flutter-apk/app-release.apk "Planner-${{ steps.v.outputs.version }}.apk"
+          cp build/app/outputs/flutter-apk/app-release.apk Planner.apk
+      - uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v${{ steps.v.outputs.version }}
+          name: Planner ${{ steps.v.outputs.version }}
+          body: |
+            Galaxy S24 FE için (Android 14+, arm64). Telefonda **Planner.apk**'yı indir ve kur.
+            Her zaman en yeni sürüm: https://github.com/${{ github.repository }}/releases/latest/download/Planner.apk
+          files: |
+            Planner-${{ steps.v.outputs.version }}.apk
+            Planner.apk
+          make_latest: true

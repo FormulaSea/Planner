@@ -1,0 +1,134 @@
+import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:provider/provider.dart';
+
+import 'screens/settings.dart';
+import 'screens/today.dart';
+import 'screens/week.dart';
+import 'screens/work.dart';
+import 'state.dart';
+import 'theme.dart';
+
+void main() {
+  WidgetsFlutterBinding.ensureInitialized();
+  final state = AppState();
+  state.init();
+  runApp(ChangeNotifierProvider.value(value: state, child: const PlannerApp()));
+}
+
+class PlannerApp extends StatelessWidget {
+  const PlannerApp({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = context.select<AppState, String>((s) => s.settings.theme);
+    final pc = theme == 'light' ? PC.light : PC.midnight;
+    return MaterialApp(
+      title: 'Planner',
+      debugShowCheckedModeBanner: false,
+      theme: buildTheme(pc),
+      home: const Shell(),
+    );
+  }
+}
+
+class Shell extends StatefulWidget {
+  const Shell({super.key});
+  @override
+  State<Shell> createState() => _ShellState();
+}
+
+class _ShellState extends State<Shell> with WidgetsBindingObserver {
+  int _tab = 0;
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    super.dispose();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState st) {
+    final s = context.read<AppState>();
+    if (st == AppLifecycleState.paused) s.flush();
+    if (st == AppLifecycleState.resumed) s.pull();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final s = context.watch<AppState>();
+    final c = PC.of(context);
+    SystemChrome.setSystemUIOverlayStyle(SystemUiOverlayStyle(
+      statusBarColor: Colors.transparent,
+      statusBarIconBrightness: c.dark ? Brightness.light : Brightness.dark,
+      systemNavigationBarColor: c.bg,
+      systemNavigationBarIconBrightness: c.dark ? Brightness.light : Brightness.dark,
+    ));
+    if (!s.ready) return Scaffold(backgroundColor: c.bg);
+
+    const pages = [TodayScreen(), WeekScreen(), WorkScreen(), SettingsScreen()];
+    return Scaffold(
+      body: SafeArea(bottom: false, child: IndexedStack(index: _tab, children: pages)),
+      bottomNavigationBar: _TabBar(index: _tab, onTap: (i) => setState(() => _tab = i)),
+    );
+  }
+}
+
+class _TabBar extends StatelessWidget {
+  final int index;
+  final ValueChanged<int> onTap;
+  const _TabBar({required this.index, required this.onTap});
+
+  static const _items = [
+    (Icons.home_outlined, Icons.home_rounded, 'Bugün'),
+    (Icons.view_agenda_outlined, Icons.view_agenda_rounded, 'Hafta'),
+    (Icons.description_outlined, Icons.description_rounded, 'Ödevler'),
+    (Icons.tune_outlined, Icons.tune_rounded, 'Ayarlar'),
+  ];
+
+  @override
+  Widget build(BuildContext context) {
+    final c = PC.of(context);
+    return Container(
+      decoration: BoxDecoration(color: c.bg, border: Border(top: BorderSide(color: c.line))),
+      child: SafeArea(
+        top: false,
+        child: SizedBox(
+          height: 62,
+          child: Row(
+            children: [
+              for (var i = 0; i < _items.length; i++)
+                Expanded(
+                  child: InkWell(
+                    onTap: () {
+                      HapticFeedback.selectionClick();
+                      onTap(i);
+                    },
+                    child: Column(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        Icon(i == index ? _items[i].$2 : _items[i].$1, size: 22, color: i == index ? c.ink : c.sl),
+                        const SizedBox(height: 4),
+                        Text(
+                          _items[i].$3,
+                          style: T.body(context,
+                              size: 11, color: i == index ? c.ink : c.sl,
+                              weight: i == index ? FontWeight.w600 : FontWeight.w500),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}

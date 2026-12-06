@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="widget_today_desc">Günün işi, soru hedefleri ve 20 dk tekrar (cam)</string>
+    <string name="widget_countdown_desc">Sıradaki teslime kaç gün kaldı (cam)</string>
+    <string name="widget_tyt_desc">Bugünkü soru hedefi halkası (koyu)</string>
+    <string name="widget_week_desc">Haftanın yedi günü ve durumları (cam)</string>
+    <string name="widget_next_desc">Yarının işi (kâğıt)</string>
+</resources>

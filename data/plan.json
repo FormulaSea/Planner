@@ -1,0 +1,33 @@
+{
+  "version": 1,
+  "updated": "2026-12-07T02:45:00+03:00",
+  "days": [
+    {"date": "2026-12-07", "tasks": [{"id": "2026-12-07#1", "title": "Kimya hocasıyla 5 dk konuş", "detail": "Lab günü, 25 g KIO₃ ayırsın, nişasta, buz banyosu (10 °C). İlk lab gününde kalsiyum iyodatı çöktür, yıka, kurut.", "subject": "Kimya"}]},
+    {"date": "2026-12-08", "tasks": [{"id": "2026-12-08#1", "title": "Matematik IA: amaç ve araştırma sorusu", "detail": "1 sayfa, hocaya göster.", "subject": "Matematik AA"}]},
+    {"date": "2026-12-09", "tasks": [{"id": "2026-12-09#1", "title": "EE: Faraday yasası türetimi", "detail": "Bir türetim oturumu.", "subject": "EE"}]},
+    {"date": "2026-12-10", "tasks": [], "note": "Yalnızca minimum"},
+    {"date": "2026-12-11", "tasks": [], "note": "Yalnızca minimum"},
+    {"date": "2026-12-12", "tasks": [], "note": "TYT 40 + 20, gerisi boş"},
+    {"date": "2026-12-13", "tasks": [{"id": "2026-12-13#1", "title": "Kimya yöntem bölümü taslağı", "detail": "Değişkenler, boş veri tabloları, örnek hesap. Akşam 15 dk: sonraki hafta.", "subject": "Kimya"}]}
+  ],
+  "pieces": [
+    {"id": "chem-ia", "name": "Kimya IA", "subject": "Kimya", "icon": "chemistry", "state": "Soru (10–55 °C), giriş ve background taslağı hazır", "next": "Tuzu yap, yöntem bölümü", "parked": false},
+    {"id": "maths-ia", "name": "Matematik IA", "subject": "Matematik AA", "icon": "math", "state": "Yön seçildi: empedansın geometrisi", "next": "Amaç ve soru hocaya", "parked": false},
+    {"id": "ee", "name": "EE", "subject": "Fizik", "icon": "physics", "state": "Komite sunumu yapıldı; teoride akı bitti", "next": "Faraday", "parked": false},
+    {"id": "physics-ia", "name": "Fizik IA", "subject": "Fizik", "icon": "physics", "state": "Henüz başlanmadı", "next": "", "parked": true},
+    {"id": "gp-ia", "name": "GP IA", "subject": "Global Politics", "icon": "politics", "state": "Parkta, 15 Ocak'ta açılacak", "next": "", "parked": true}
+  ],
+  "deadlines": [
+    {"id": "ee-reflection", "title": "EE ara refleksiyon", "start": "2026-12-21", "end": "2026-12-25"},
+    {"id": "chem-ia-final", "title": "Kimya IA final", "start": "2027-01-18", "end": "2027-01-22", "hot": true},
+    {"id": "turkish-io", "title": "Turkish A sözlü (IO)", "start": "2027-02-08", "end": "2027-02-12"},
+    {"id": "gp-ia-final", "title": "GP IA final", "start": "2027-02-22", "end": "2027-02-26"},
+    {"id": "ee-draft", "title": "EE 1. taslak", "start": "2027-04-12", "end": "2027-04-16"},
+    {"id": "may-crunch", "title": "Fizik IA · Mat IA · TOK taslağı", "start": "2027-05-24", "end": "2027-05-28"},
+    {"id": "ee-final", "title": "EE final + viva", "start": "2027-05-31", "end": "2027-06-04"},
+    {"id": "tok-final", "title": "TOK essay final", "start": "2027-09-01", "end": "2027-09-30", "label": "Eylül"},
+    {"id": "english-io", "title": "English B sözlü (IO)", "start": "2027-09-28", "end": "2027-10-02"},
+    {"id": "frankenstein", "title": "Frankenstein sunumu", "start": null, "end": null},
+    {"id": "turkish-p1", "title": "Turkish A Paper 1 çalışması", "start": null, "end": null}
+  ]
+}

@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Planner mark: a list; the top row (today) carries the orange selection star. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp" android:height="108dp"
+    android:viewportWidth="108" android:viewportHeight="108">
+    <path android:pathData="M36,34.5 L36,45.5 M31.24,37.25 L40.76,42.75 M31.24,42.75 L40.76,37.25"
+        android:strokeColor="#F0894A" android:strokeWidth="3.4" android:strokeLineCap="round"/>
+    <path android:pathData="M48,40 L76,40" android:strokeColor="#F1EEE8" android:strokeWidth="6.5" android:strokeLineCap="round"/>
+    <path android:pathData="M33,55 L72,55" android:strokeColor="#73F1EEE8" android:strokeWidth="6.5" android:strokeLineCap="round"/>
+    <path android:pathData="M33,70 L60,70" android:strokeColor="#38F1EEE8" android:strokeWidth="6.5" android:strokeLineCap="round"/>
+</vector>
