@@ -166,4 +166,73 @@ void main() {
     expect(rows[1][1], '[TC]');
     expect(rows[2][1], '[NO]');
   });
+
+  List<List<String>> vbs(List<String> first, {String ortak = ''}) => [
+        ['Sıra', 'Snv\nPuanı', 'Perf', 'Uyg', 'Prj'],
+        ['1', ...first],
+        ['2', '', '', '', ''],
+        ['3', '', '', '', ''],
+        ['Ortak\nSınav', ortak, '', '', ''],
+      ];
+
+  test('e-Okul VBS grade tables, one per subject', () {
+    final p = pageFromMessage(msg('e-Okul Internet Uygulamalarına Hoş Geldiniz', [
+      table(vbs(['100', 'G', '', '']), 'MATEMATİK'),
+      table(vbs(['', '100', '100', ''])),
+      table(vbs(['90', '', '', '']), 'FİZİK'),
+      table(vbs(['', '', '', '']), 'KİMYA'),
+      table(vbs(['80', '', '', ''], ortak: '70'), 'BİYOLOJİ'),
+    ], path: '/IlkOgretim/VELI/IOV02002.aspx'))!;
+    expect(p.title, 'Not bilgileri');
+    final g = readGrades([p]);
+    expect(g.map((e) => e.subject).toList(), ['MATEMATİK', 'Ders 2', 'FİZİK', 'KİMYA', 'BİYOLOJİ']);
+    expect(g[0].items.map((e) => '${e.label}=${e.value}').toList(), ['S1=100.0']);
+    expect(g[1].items.map((e) => e.label).toList(), ['P1', 'U1']);
+    expect(g[2].average, 90);
+    expect(g[3].average, isNull);
+    expect(g[4].items.map((e) => e.label).toList(), ['S1', 'Ortak']);
+    expect(g[4].average, 75);
+  });
+
+  test('past year averages', () {
+    final p = pageFromMessage(msg('e-Okul Internet Uygulamalarına Hoş Geldiniz', [
+      table([
+        ['Sınıf', 'Öğretim Yılı', '1. Dönem Notu', '2. Dönem Notu', 'Yıl Sonu Ortalaması', 'Ağırlıklı Yıl Sonu Ortalaması'],
+        ['9. Sınıf', '2024-2025', '', '', '', '96,0786'],
+        ['10. Sınıf', '2025-2026', '', '', '', '96,4394'],
+      ])
+    ], path: '/IlkOgretim/VELI/IOV02008.aspx'))!;
+    expect(p.title, 'Yıl sonu ortalamaları');
+    final y = readYearAverages([p]);
+    expect(y.length, 2);
+    expect(y[1].grade, '10. Sınıf');
+    expect(y[1].year, '2025-2026');
+    expect(y[1].value, closeTo(96.4394, 1e-9));
+    expect(readGrades([p]), isEmpty);
+  });
+
+  test('pages outside meb.gov.tr are not kept', () {
+    final m = msg('e-Devlet Kapısı', [
+      table([
+        ['Adı Soyadı', 'Okul No', 'İşlem'],
+        ['A B', '1234', 'Bağlan'],
+      ])
+    ]);
+    m['url'] = 'https://www.turkiye.gov.tr/ogrenci-bilgi-sistemi';
+    expect(pageFromMessage(m), isNull);
+  });
+
+  test('export takes out a whole name column', () {
+    final p = pageFromMessage(msg('Öğrenciler', [
+      table([
+        ['Adı Soyadı', 'Okul No', 'İşlem'],
+        ['AYŞE YILMAZ', '1487', 'Bağlan'],
+        ['ALİ YILMAZ', '433', 'Bağlan'],
+      ])
+    ]))!;
+    final rows = ((redactedExport([p], schoolNo: '433').single['tables'] as List).single['rows'] as List);
+    expect(rows[0], ['Adı Soyadı', 'Okul No', 'İşlem']);
+    expect(rows[1][0], '[AD]');
+    expect(rows[2], ['[AD]', '[NO]', 'Bağlan']);
+  });
 }

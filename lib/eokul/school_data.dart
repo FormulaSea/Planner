@@ -65,8 +65,19 @@ String rowSig(List<String> r) => r.join('␟');
 
 /// Builds a page from the message the capture script posts. Returns null for
 /// pages with nothing worth keeping (login screens, empty pages).
+/// Names for e-Okul VBS pages whose heading is only the generic welcome text.
+const _knownPages = {
+  'IOV02002': 'Not bilgileri',
+  'IOV02008': 'Yıl sonu ortalamaları',
+};
+
+const _genericTitles = ['e-okul internet uygulamalarina hos geldiniz', 'e-okul', 'e-okul vbs'];
+
 SPage? pageFromMessage(Map<String, dynamic> m, {SPage? previous, DateTime? now}) {
   if (m['isLogin'] == true) return null;
+  final host = Uri.tryParse('${m['url'] ?? ''}')?.host ?? '';
+  final h = host.toLowerCase();
+  if (h.isNotEmpty && h != 'meb.gov.tr' && !h.endsWith('.meb.gov.tr')) return null;
   final tables = [
     for (final t in (m['tables'] as List? ?? const [])) STable.fromJson(Map<String, dynamic>.from(t as Map))
   ].where((t) => t.rows.length >= 2).toList();
@@ -74,8 +85,10 @@ SPage? pageFromMessage(Map<String, dynamic> m, {SPage? previous, DateTime? now})
   final url = '${m['url'] ?? ''}';
   final heading = '${m['heading'] ?? ''}'.trim();
   final docTitle = '${m['title'] ?? ''}'.trim();
-  final title = heading.isNotEmpty ? heading : (docTitle.isNotEmpty ? docTitle : 'Sayfa');
   final path = Uri.tryParse(url)?.path ?? url;
+  final file = path.split('/').last.split('.').first.toUpperCase();
+  var title = heading.isNotEmpty ? heading : (docTitle.isNotEmpty ? docTitle : 'Sayfa');
+  if (_genericTitles.contains(norm(title))) title = _knownPages[file] ?? 'e-Okul sayfası ($file)';
   final page = SPage(key: '$path|${norm(title)}', title: title, url: url, at: now ?? DateTime.now(), tables: tables);
   if (previous == null) return page;
   final old = previous.signatures;
@@ -152,9 +165,58 @@ class SubjectGrades {
 
 const _gradeWords = ['yazili', 'sozlu', 'puan', 'ortalama', 'not', 'perf', 'proje', 'sinav', 'etkinlik'];
 
+/// e-Okul VBS shows one small table per subject: rows "1".."5" and "Ortak Sınav",
+/// columns "Snv Puanı", "Perf", "Uyg", "Prj". The subject name sits above the table.
+List<SubjectGrades> _readVbsGrades(SPage p) {
+  final out = <SubjectGrades>[];
+  var n = 0;
+  for (final t in p.tables) {
+    final h = _headerRow(t, (r) =>
+        r.any((c) => c.startsWith('snv') || c.contains('sinav puani')) &&
+        r.any((c) => c.startsWith('perf') || c.startsWith('uyg') || c.startsWith('prj') || c.startsWith('proje')));
+    if (h < 0) continue;
+    n++;
+    final head = t.rows[h].map(norm).toList();
+    final items = <GradeItem>[];
+    var fresh = false;
+    for (final r in t.rows.skip(h + 1)) {
+      if (r.isEmpty) continue;
+      final rowLabel = norm(r[0]);
+      final ortak = rowLabel.contains('ortak');
+      final k = RegExp(r'\d+').firstMatch(rowLabel)?.group(0) ?? '';
+      for (var i = 1; i < r.length && i < head.length; i++) {
+        final v = gradeValue(r[i]);
+        if (v == null) continue;
+        final c = head[i];
+        final kind = (c.startsWith('snv') || c.contains('sinav'))
+            ? (ortak ? 'Ortak' : 'S$k')
+            : c.startsWith('perf')
+                ? 'P$k'
+                : c.startsWith('uyg')
+                    ? 'U$k'
+                    : 'Pr$k';
+        items.add(GradeItem(kind, v));
+        if (p.fresh.contains(rowSig(r))) fresh = true;
+      }
+    }
+    final cap = firstLine(t.caption);
+    final subject = cap.isNotEmpty && gradeValue(cap) == null ? cap : 'Ders $n';
+    final avg = items.isEmpty ? null : items.map((e) => e.value).reduce((a, b) => a + b) / items.length;
+    out.add(SubjectGrades(subject, items, avg, fresh: fresh));
+  }
+  return out;
+}
+
 List<SubjectGrades> readGrades(Iterable<SPage> pages) {
   final out = <String, SubjectGrades>{};
   for (final p in pages) {
+    final vbs = _readVbsGrades(p);
+    if (vbs.isNotEmpty) {
+      for (final g in vbs) {
+        out['${p.key}|${norm(g.subject)}'] = g;
+      }
+      continue;
+    }
     if (norm(p.title).contains('devamsiz') || norm(p.title).contains('ders programi')) continue;
     for (final t in p.tables) {
       final h = _headerRow(t, (r) => r.any((c) => c.contains('ders')) && r.any((c) => _gradeWords.any(c.contains)));
@@ -189,6 +251,50 @@ List<SubjectGrades> readGrades(Iterable<SPage> pages) {
     }
   }
   return out.values.toList();
+}
+
+// ------------------------------------------------------------------ past years
+
+class YearAverage {
+  final String grade; // "10. Sınıf"
+  final String year; // "2025-2026"
+  final double value;
+  const YearAverage(this.grade, this.year, this.value);
+}
+
+double? decimalValue(String cell) {
+  final t = cell.trim().replaceAll(',', '.');
+  if (!RegExp(r'^\d{1,3}(\.\d+)?$').hasMatch(t)) return null;
+  final v = double.tryParse(t);
+  return (v == null || v > 100) ? null : v;
+}
+
+/// The "Sınıf | Öğretim Yılı | ... | Yıl Sonu Ortalaması | Ağırlıklı Yıl Sonu Ortalaması" table.
+List<YearAverage> readYearAverages(Iterable<SPage> pages) {
+  for (final p in pages) {
+    for (final t in p.tables) {
+      final h = _headerRow(t, (r) => r.any((c) => c.contains('ogretim yili')) && r.any((c) => c.contains('ortalama')));
+      if (h < 0) continue;
+      final head = t.rows[h].map(norm).toList();
+      final yi = head.indexWhere((c) => c.contains('ogretim yili'));
+      final cols = [
+        head.indexWhere((c) => c.contains('agirlikli')),
+        head.indexWhere((c) => c.contains('yil sonu') && !c.contains('agirlikli')),
+        head.lastIndexWhere((c) => c.contains('donem')),
+      ].where((i) => i >= 0).toList();
+      final out = <YearAverage>[];
+      for (final r in t.rows.skip(h + 1)) {
+        double? v;
+        for (final i in cols) {
+          if (i < r.length) v ??= decimalValue(r[i]);
+        }
+        if (v == null) continue;
+        out.add(YearAverage(firstLine(r[0]), yi >= 0 && yi < r.length ? firstLine(r[yi]) : '', v));
+      }
+      if (out.isNotEmpty) return out;
+    }
+  }
+  return const [];
 }
 
 // ------------------------------------------------------------------ absence
@@ -381,23 +487,36 @@ List<Map<String, dynamic>> redactedExport(Iterable<SPage> pages, {String? school
     return x;
   }
 
+  List<List<String>> rows(STable t) {
+    // A name column: every cell under a "Adı Soyadı" header. A name pair: "Adı Soyadı | X".
+    final nameCols = <int>{};
+    final out = <List<String>>[];
+    for (var ri = 0; ri < t.rows.length; ri++) {
+      final r = t.rows[ri];
+      if (ri < 3 && nameCols.isEmpty) {
+        for (var i = 0; i < r.length; i++) {
+          if (_isNameLabel(r[i]) && r.length > 2) nameCols.add(i);
+        }
+        if (nameCols.isNotEmpty) {
+          out.add(r.map(clean).toList());
+          continue;
+        }
+      }
+      out.add([
+        for (var i = 0; i < r.length; i++)
+          (nameCols.contains(i) || (r.length == 2 && i == 1 && _isNameLabel(r[0]))) ? '[AD]' : clean(r[i])
+      ]);
+    }
+    return out;
+  }
+
   return [
     for (final p in pages)
       {
         'title': clean(p.title),
         'path': Uri.tryParse(p.url)?.path ?? '',
         'tables': [
-          for (final t in p.tables)
-            {
-              'caption': clean(t.caption),
-              'rows': [
-                for (final r in t.rows)
-                  [
-                    for (var i = 0; i < r.length; i++)
-                      (i > 0 && _isNameLabel(r[i - 1])) ? '[AD]' : clean(r[i])
-                  ]
-              ],
-            }
+          for (final t in p.tables) {'caption': clean(t.caption), 'rows': rows(t)}
         ],
       }
   ];

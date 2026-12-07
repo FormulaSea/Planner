@@ -84,6 +84,7 @@ class SchoolStore extends ChangeNotifier {
   Absence? absence;
   Map<int, List<Lesson>> timetable = const {};
   List<Exam> exams = const [];
+  List<YearAverage> years = const [];
 
   void _recompute() {
     final ps = pages.values.toList()..sort((a, b) => a.at.compareTo(b.at));
@@ -92,6 +93,7 @@ class SchoolStore extends ChangeNotifier {
       absence = readAbsence(ps.reversed);
       timetable = readTimetable(ps.reversed);
       exams = readExams(ps);
+      years = readYearAverages(ps.reversed);
     } catch (e) {
       debugPrint('SCHOOL_PARSE: $e');
     }
@@ -199,6 +201,7 @@ class SchoolStore extends ChangeNotifier {
         if (absence != null)
           'absence': {'excused': absence!.excused, 'unexcused': absence!.unexcused},
         'exams': upcomingExams(days: 120).map((e) => e.toJson()).toList(),
+        if (years.isNotEmpty) 'years': {for (final y in years) y.year.isEmpty ? y.grade : y.year: y.value},
       };
 
   String exportText() => const JsonEncoder.withIndent(' ').convert({

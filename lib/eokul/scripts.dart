@@ -33,6 +33,25 @@ const captureScript = r'''
     }
     return '';
   }
+  // The nearest short text above a table: its caption, an earlier sibling, or an
+  // earlier sibling of one of its parents (e-Okul puts the subject name there).
+  function label(tb) {
+    if (tb.caption) { var c = txt(tb.caption); if (c) return c; }
+    var el = tb;
+    for (var depth = 0; el && depth < 6; depth++) {
+      var p = el.previousElementSibling;
+      for (var n = 0; p && n < 4; n++) {
+        if (!(p.tagName === 'TABLE' && p.rows && p.rows.length > 1) && !p.querySelector('table table')) {
+          var t = txt(p);
+          if (t && t.length <= 80 && !/^[\d\s.,]+$/.test(t)) return t.split('\n')[0].trim();
+        }
+        p = p.previousElementSibling;
+      }
+      el = el.parentElement;
+      if (el && /^(BODY|FORM|HTML)$/.test(el.tagName)) break;
+    }
+    return '';
+  }
   function tables(d) {
     var out = [];
     var all = d.querySelectorAll('table');
@@ -50,10 +69,7 @@ const captureScript = r'''
         rows.push(row); cells += row.length;
       }
       if (rows.length < 2 || cells < 4) continue;
-      var cap = tb.caption ? txt(tb.caption) : '';
-      var p = tb.previousElementSibling, n = 0;
-      while (!cap && p && n < 3) { var t = txt(p); if (t && t.length < 80) cap = t; p = p.previousElementSibling; n++; }
-      out.push({caption: cap, rows: rows});
+      out.push({caption: label(tb), rows: rows});
     }
     return out;
   }

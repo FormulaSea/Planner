@@ -87,6 +87,29 @@ class SchoolScreen extends StatelessWidget {
             child: HairList(children: [for (final g in s.grades) _GradeRow(g)]),
           ),
         if (s.absence != null) _AbsenceSection(s),
+        if (s.years.isNotEmpty)
+          Section(
+            title: 'Geçmiş yıllar',
+            aside: 'ağırlıklı yıl sonu',
+            child: HairList(children: [
+              for (final y in s.years.reversed)
+                Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 8),
+                  child: Row(
+                    children: [
+                      Expanded(child: Text(y.grade, style: T.body(context))),
+                      Text(y.year, style: T.mono(context, size: 12, color: c.muted)),
+                      const SizedBox(width: 14),
+                      SizedBox(
+                        width: 56,
+                        child: Text(y.value.toStringAsFixed(2),
+                            textAlign: TextAlign.right, style: T.mono(context, size: 14, weight: FontWeight.w600)),
+                      ),
+                    ],
+                  ),
+                ),
+            ]),
+          ),
         if (s.timetable.isNotEmpty)
           Section(
             title: 'Ders programı',
@@ -121,7 +144,7 @@ class SchoolScreen extends StatelessWidget {
               for (final p in (s.pages.values.toList()..sort((a, b) => b.at.compareTo(a.at)))) _PageRow(p),
             ]),
           ),
-        if (s.hasData && s.grades.isEmpty && s.absence == null && s.timetable.isEmpty && s.exams.isEmpty)
+        if (s.hasData && s.grades.isEmpty && s.absence == null && s.timetable.isEmpty && s.exams.isEmpty && s.years.isEmpty)
           Padding(
             padding: const EdgeInsets.only(bottom: 18),
             child: Text(
