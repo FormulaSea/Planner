@@ -36,6 +36,12 @@ jobs:
       - run: flutter pub get
       - name: Build release APK for the emulator (x86_64)
         run: flutter build apk --release --target-platform android-x64
+      - name: Free disk space for the emulator
+        run: |
+          cp build/app/outputs/flutter-apk/app-release.apk planner-x64.apk
+          rm -rf build ~/.gradle/caches android/.gradle
+          sudo rm -rf /usr/share/dotnet /opt/ghc /usr/local/share/boost /usr/local/lib/android/sdk/ndk "$AGENT_TOOLSDIRECTORY" /usr/local/.ghcup || true
+          df -h / | tail -1
       - name: Enable KVM
         run: |
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
@@ -46,7 +52,7 @@ jobs:
           cat > smoke.sh <<'SH'
           set -x
           mkdir -p smoke
-          adb install -r build/app/outputs/flutter-apk/app-release.apk > smoke/install.txt 2>&1
+          adb install -r planner-x64.apk > smoke/install.txt 2>&1
           adb logcat -c
           adb shell am start -W -n com.formulasea.planner/.MainActivity > smoke/start.txt 2>&1
           sleep 25
