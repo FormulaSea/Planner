@@ -86,7 +86,10 @@ class SettingsScreen extends StatelessWidget {
                       borderRadius: BorderRadius.circular(8),
                       border: Border.all(color: c.line2),
                     ),
-                    child: Center(child: Text('+ Ders ekle', style: T.body(context, size: 13, color: c.muted))),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [Text('+ Ders ekle', style: T.body(context, size: 13, color: c.muted))],
+                    ),
                   ),
                 ),
               ],
@@ -457,8 +460,11 @@ class _Pick extends StatelessWidget {
           borderRadius: BorderRadius.circular(8),
           border: Border.all(color: selected ? c.ink : c.line2),
         ),
-        child: Center(
-          child: Text(label, style: T.body(context, size: 13, color: selected ? c.bg : c.ink, weight: FontWeight.w500)),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Text(label, style: T.body(context, size: 13, color: selected ? c.bg : c.ink, weight: FontWeight.w500)),
+          ],
         ),
       ),
     );
