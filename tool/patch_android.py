@@ -75,5 +75,23 @@ if "PL_KEYSTORE_PATH" not in s:
     if n == 0:
         sys.exit(f"{p}: debug signingConfig line not found")
 
+# 4. keep rules (see android/app/proguard-rules.pro)
+if "proguard-rules.pro" not in s:
+    m = re.search(r"(^\s*release\s*\{[^\n]*\n)", s, re.M)
+    if not m:
+        sys.exit(f"{p}: release build type not found")
+    line = (
+        '            proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")\n'
+        if is_kts
+        else "            proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'\n"
+    )
+    s = s[: m.end()] + line + s[m.end():]
+
 p.write_text(s)
-print(f"{p}: minSdk 34, arm64-v8a, release signing")
+
+# 5. R8 compat mode: full mode also strips classes that libraries build by reflection.
+gp = Path("android/gradle.properties")
+if gp.exists() and "android.enableR8.fullMode" not in gp.read_text():
+    gp.write_text(gp.read_text().rstrip() + "\nandroid.enableR8.fullMode=false\n")
+
+print(f"{p}: minSdk 34, arm64-v8a, release signing, keep rules")

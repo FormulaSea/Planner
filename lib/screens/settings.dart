@@ -143,7 +143,7 @@ class SettingsScreen extends StatelessWidget {
             _Row(title: 'Widget\'lar', sub: 'Ana ekranda boş yere uzun bas → Widget\'lar → Planner', muted: true),
           ]),
         ),
-        Text('Planner 0.1 · ${todayYmd()}', style: T.mono(context, size: 11)),
+        Text('Planner 0.1.1 · ${todayYmd()}', style: T.mono(context, size: 11)),
       ],
     );
   }
