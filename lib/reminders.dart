@@ -104,7 +104,18 @@ class ReminderService {
         }
       }
 
-      // 4. Deadlines: 7 days and 1 day before the start, at 09:00
+      // 4. School exams from e-Okul: the evening before, at 19:00
+      if (r.deadlines) {
+        var id = 400;
+        for (final e in s.school.upcomingExams(days: 30)) {
+          final day = addDays(parseYmd(e.date), -1);
+          if (daysBetween(today, day) < 0) continue;
+          await at(id++, day, 19 * 60, 'Yarın sınav', e.title);
+          if (id > 460) break;
+        }
+      }
+
+      // 5. Deadlines: 7 days and 1 day before the start, at 09:00
       if (r.deadlines) {
         var id = 200;
         for (final d in s.plan.deadlines) {

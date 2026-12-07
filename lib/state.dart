@@ -7,6 +7,7 @@ import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'dates.dart';
+import 'eokul/school_store.dart';
 import 'models.dart';
 import 'reminders.dart';
 import 'sync.dart';
@@ -34,6 +35,9 @@ class AppState extends ChangeNotifier {
 
   final _secure = const FlutterSecureStorage();
   late SharedPreferences _prefs;
+
+  /// e-Okul data, kept on the phone (see SchoolStore).
+  final school = SchoolStore();
 
   Plan plan = const Plan();
   Settings settings = Settings.defaults();
@@ -77,6 +81,11 @@ class AppState extends ChangeNotifier {
     } catch (_) {
       token = null;
     }
+    await school.load(_prefs, _secure);
+    school.onChanged = (pushNeeded) {
+      unawaited(_refreshWidgets());
+      if (pushNeeded) _schedulePush();
+    };
     ready = true;
     notifyListeners();
     unawaited(_refreshWidgets());
@@ -145,6 +154,7 @@ class AppState extends ChangeNotifier {
         'planUpdated': plan.updated,
         ...progress.toJson(),
         'settings': settings.toJson(),
+        if (school.share) 'school': school.summary(),
       });
       await _files.write('data/progress.json', '$body\n', 'Planner: ilerleme ${todayYmd()}');
       _dirty = false;

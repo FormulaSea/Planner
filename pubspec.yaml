@@ -1,7 +1,7 @@
 name: planner
 description: Planner — Kerem'in haftalık planı, günlük minimumlar, IA ve teslim takvimi.
 publish_to: "none"
-version: 0.2.0+200
+version: 0.3.0+300
 
 environment:
   sdk: ">=3.4.0 <4.0.0"
@@ -16,6 +16,7 @@ dependencies:
   home_widget: ^0.7.0
   flutter_local_notifications: ^19.4.2
   timezone: ^0.10.1
+  webview_flutter: ^4.10.0
 
 dev_dependencies:
   flutter_test:

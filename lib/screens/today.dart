@@ -2,10 +2,12 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import '../dates.dart';
+import '../eokul/school_store.dart';
 import '../state.dart';
 import '../theme.dart';
 import '../ui/common.dart';
 import '../ui/mica.dart';
+import 'school.dart';
 import 'sheets.dart';
 
 class TodayScreen extends StatelessWidget {
@@ -19,6 +21,9 @@ class TodayScreen extends StatelessWidget {
     final today = ymd(now);
     final tasks = s.tasksFor(today);
     final carried = s.carried();
+    final school = context.watch<SchoolStore>();
+    final lessons = school.lessonsOn(now);
+    final soon = school.upcomingExams(days: 7);
 
     return RefreshIndicator(
       onRefresh: s.pull,
@@ -45,6 +50,19 @@ class TodayScreen extends StatelessWidget {
               const SizedBox(height: 12),
             ],
           const SizedBox(height: 12),
+          if (lessons.isNotEmpty || soon.isNotEmpty)
+            Section(
+              title: 'Okulda',
+              aside: lessons.isNotEmpty ? '${lessons.length} ders' : null,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  if (lessons.isNotEmpty)
+                    Padding(padding: const EdgeInsets.symmetric(vertical: 8), child: LessonStrip(lessons)),
+                  if (soon.isNotEmpty) HairList(children: [for (final e in soon) ExamRow(e, today: now)]),
+                ],
+              ),
+            ),
           Section(
             title: 'Minimum',
             aside: s.minimumMet(today) ? 'tamam' : null,

@@ -2,10 +2,12 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import '../dates.dart';
+import '../eokul/school_store.dart';
 import '../models.dart';
 import '../state.dart';
 import '../theme.dart';
 import '../ui/common.dart';
+import 'school.dart';
 import 'sheets.dart';
 
 class WorkScreen extends StatelessWidget {
@@ -22,6 +24,7 @@ class WorkScreen extends StatelessWidget {
       ..sort((a, b) => a.start!.compareTo(b.start!));
     final upcoming = dated.where((d) => daysBetween(today, parseYmd(d.end ?? d.start!)) >= 0).toList();
     final undated = s.plan.deadlines.where((d) => d.start == null).toList();
+    final exams = context.watch<SchoolStore>().upcomingExams(days: 120);
 
     return ListView(
       padding: const EdgeInsets.fromLTRB(20, 12, 20, 32),
@@ -40,6 +43,12 @@ class WorkScreen extends StatelessWidget {
             ],
           ),
         ),
+        if (exams.isNotEmpty)
+          Section(
+            title: 'Okul sınavları',
+            aside: 'e-Okul',
+            child: HairList(children: [for (final e in exams) ExamRow(e, today: today)]),
+          ),
         if (upcoming.isEmpty && undated.isEmpty)
           Text('Takvimde iş yok.', style: T.body(context, color: c.muted)),
       ],

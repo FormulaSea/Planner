@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 
+import 'screens/school.dart';
 import 'screens/settings.dart';
 import 'screens/today.dart';
 import 'screens/week.dart';
@@ -18,7 +19,13 @@ void main() {
     ErrorWidget.builder = (d) => _ErrorText('${d.exceptionAsString()}\n\n${d.stack ?? ''}');
     final state = AppState();
     state.init();
-    runApp(ChangeNotifierProvider.value(value: state, child: const PlannerApp()));
+    runApp(MultiProvider(
+      providers: [
+        ChangeNotifierProvider.value(value: state),
+        ChangeNotifierProvider.value(value: state.school),
+      ],
+      child: const PlannerApp(),
+    ));
   }, (e, st) {
     debugPrint('PLANNER_UNCAUGHT: $e\n$st');
   });
@@ -101,7 +108,7 @@ class _ShellState extends State<Shell> with WidgetsBindingObserver {
     if (!s.ready) return Scaffold(backgroundColor: c.bg);
     if (s.initError != null) return Scaffold(backgroundColor: c.bg, body: SafeArea(child: _ErrorText(s.initError!)));
 
-    const pages = [TodayScreen(), WeekScreen(), WorkScreen(), SettingsScreen()];
+    const pages = [TodayScreen(), WeekScreen(), SchoolScreen(), WorkScreen(), SettingsScreen()];
     return Scaffold(
       body: SafeArea(bottom: false, child: IndexedStack(index: _tab, children: pages)),
       bottomNavigationBar: _TabBar(index: _tab, onTap: (i) => setState(() => _tab = i)),
@@ -117,6 +124,7 @@ class _TabBar extends StatelessWidget {
   static const _items = [
     (Icons.home_outlined, Icons.home_rounded, 'Bugün'),
     (Icons.view_agenda_outlined, Icons.view_agenda_rounded, 'Hafta'),
+    (Icons.school_outlined, Icons.school_rounded, 'Okul'),
     (Icons.description_outlined, Icons.description_rounded, 'Ödevler'),
     (Icons.tune_outlined, Icons.tune_rounded, 'Ayarlar'),
   ];

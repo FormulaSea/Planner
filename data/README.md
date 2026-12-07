@@ -2,6 +2,7 @@
 
 - `plan.json` — haftalık plan, IA durumu ve teslim takvimi. Sohbette planlanır, Claude yazar. Uygulama açılışta ve "Şimdi çek" ile buradan çeker.
 - `progress.json` — uygulamanın yazdığı ilerleme: biten işler, soru sayıları, 20 dk tekrar, uygulamada yapılan düzenlemeler ve ayarlar. Elle değiştirme.
+  - `school` (yalnız Okul → "Özeti plana gönder" açıksa): e-Okul'dan ders ortalamaları (`averages`), devamsızlık (`absence`) ve yaklaşan sınavlar (`exams`). Plan yazarken sınav haftalarını buna göre hafiflet. TC, ad ve ham sayfalar burada yoktur.
 
 ## plan.json kuralları
 

@@ -1,0 +1,220 @@
+import 'dart:convert';
+
+import 'package:flutter/foundation.dart';
+import 'package:flutter_secure_storage/flutter_secure_storage.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
+import '../dates.dart';
+import 'school_data.dart';
+
+/// e-Okul data kept on the phone. Nothing here leaves the phone unless the
+/// user turns on [share], and then only [summary] (no TC, no name, no raw pages).
+class SchoolStore extends ChangeNotifier {
+  static const _kData = 'school';
+  static const _kTc = 'eokulTc';
+  static const _kNo = 'eokulNo';
+  static const defaultUrl = 'https://e-okul.meb.gov.tr/';
+
+  SharedPreferences? _prefs;
+  FlutterSecureStorage? _secure;
+
+  final Map<String, SPage> pages = {};
+  DateTime? lastRefresh;
+  bool share = false;
+  int limitUnexcused = 10;
+  int limitTotal = 30;
+  String startUrl = defaultUrl;
+  String? tc;
+  String? schoolNo;
+
+  /// Called after anything changes; [pushNeeded] when progress.json should be rewritten.
+  void Function(bool pushNeeded)? onChanged;
+
+  Future<void> load(SharedPreferences prefs, FlutterSecureStorage secure) async {
+    _prefs = prefs;
+    _secure = secure;
+    final raw = prefs.getString(_kData);
+    if (raw != null) {
+      try {
+        final j = jsonDecode(raw) as Map<String, dynamic>;
+        for (final p in (j['pages'] as List? ?? const [])) {
+          final page = SPage.fromJson(Map<String, dynamic>.from(p as Map));
+          pages[page.key] = page;
+        }
+        lastRefresh = DateTime.tryParse('${j['lastRefresh']}');
+        share = j['share'] == true;
+        limitUnexcused = (j['limitUnexcused'] as num?)?.toInt() ?? 10;
+        limitTotal = (j['limitTotal'] as num?)?.toInt() ?? 30;
+        startUrl = (j['startUrl'] as String?) ?? defaultUrl;
+      } catch (_) {
+        pages.clear();
+      }
+    }
+    try {
+      tc = await secure.read(key: _kTc);
+      schoolNo = await secure.read(key: _kNo);
+    } catch (_) {}
+    _recompute();
+  }
+
+  Future<void> _save() async {
+    await _prefs?.setString(
+      _kData,
+      jsonEncode({
+        'pages': pages.values.map((p) => p.toJson()).toList(),
+        'lastRefresh': lastRefresh?.toIso8601String(),
+        'share': share,
+        'limitUnexcused': limitUnexcused,
+        'limitTotal': limitTotal,
+        'startUrl': startUrl,
+      }),
+    );
+  }
+
+  void _changed({bool push = false}) {
+    _recompute();
+    notifyListeners();
+    _save();
+    onChanged?.call(push);
+  }
+
+  // ---------------------------------------------------------------- derived
+
+  List<SubjectGrades> grades = const [];
+  Absence? absence;
+  Map<int, List<Lesson>> timetable = const {};
+  List<Exam> exams = const [];
+
+  void _recompute() {
+    final ps = pages.values.toList()..sort((a, b) => a.at.compareTo(b.at));
+    try {
+      grades = readGrades(ps);
+      absence = readAbsence(ps.reversed);
+      timetable = readTimetable(ps.reversed);
+      exams = readExams(ps);
+    } catch (e) {
+      debugPrint('SCHOOL_PARSE: $e');
+    }
+  }
+
+  bool get hasData => pages.isNotEmpty;
+  bool get hasLogin => (tc ?? '').isNotEmpty;
+
+  List<Lesson> lessonsOn(DateTime day) => timetable[day.weekday] ?? const [];
+
+  List<Exam> upcomingExams({int days = 60}) {
+    final today = dateOnly(DateTime.now());
+    return exams.where((e) {
+      final d = daysBetween(today, parseYmd(e.date));
+      return d >= 0 && d <= days;
+    }).toList();
+  }
+
+  int get freshCount => pages.values.fold(0, (n, p) => n + p.fresh.length);
+
+  // ---------------------------------------------------------------- capture
+
+  /// Saves a page the capture script sent. Returns the saved page, or null if
+  /// nothing was kept (login screen, no tables, or the same content as before).
+  SPage? capture(Map<String, dynamic> msg) {
+    final probe = pageFromMessage(msg);
+    if (probe == null) return null;
+    final prev = pages[probe.key];
+    if (prev != null && setEquals(prev.signatures, probe.signatures)) {
+      // Same content: just note that it was checked now, keep the "new" marks.
+      pages[probe.key] = SPage(
+          key: prev.key, title: prev.title, url: prev.url, at: DateTime.now(), tables: prev.tables, fresh: prev.fresh);
+      lastRefresh = DateTime.now();
+      _changed();
+      return null;
+    }
+    final page = pageFromMessage(msg, previous: prev)!;
+    pages[page.key] = page;
+    lastRefresh = DateTime.now();
+    _changed(push: share);
+    return page;
+  }
+
+  void removePage(String key) {
+    pages.remove(key);
+    _changed(push: share);
+  }
+
+  void clearFresh() {
+    for (final k in pages.keys.toList()) {
+      final p = pages[k]!;
+      pages[k] = SPage(key: p.key, title: p.title, url: p.url, at: p.at, tables: p.tables);
+    }
+    _changed();
+  }
+
+  void clearAll() {
+    pages.clear();
+    lastRefresh = null;
+    _changed(push: share);
+  }
+
+  // ---------------------------------------------------------------- settings
+
+  Future<void> setLogin(String? newTc, String? newNo) async {
+    tc = (newTc ?? '').trim().isEmpty ? null : newTc!.trim();
+    schoolNo = (newNo ?? '').trim().isEmpty ? null : newNo!.trim();
+    try {
+      if (tc == null) {
+        await _secure?.delete(key: _kTc);
+      } else {
+        await _secure?.write(key: _kTc, value: tc);
+      }
+      if (schoolNo == null) {
+        await _secure?.delete(key: _kNo);
+      } else {
+        await _secure?.write(key: _kNo, value: schoolNo);
+      }
+    } catch (_) {}
+    notifyListeners();
+  }
+
+  void setShare(bool v) {
+    share = v;
+    _changed(push: true);
+  }
+
+  void setLimits({int? unexcused, int? total}) {
+    if (unexcused != null) limitUnexcused = unexcused.clamp(0, 200);
+    if (total != null) limitTotal = total.clamp(0, 200);
+    _changed();
+  }
+
+  void setStartUrl(String url) {
+    final u = Uri.tryParse(url.trim());
+    if (u == null || u.scheme != 'https' || !isAllowedHost(u.host)) return;
+    startUrl = u.toString();
+    _changed();
+  }
+
+  /// What goes to progress.json when sharing is on: no TC, no name, no raw pages.
+  Map<String, dynamic> summary() => {
+        'updated': lastRefresh?.toIso8601String(),
+        'averages': {for (final g in grades) g.subject: g.average == null ? null : double.parse(g.average!.toStringAsFixed(1))},
+        if (absence != null)
+          'absence': {'excused': absence!.excused, 'unexcused': absence!.unexcused},
+        'exams': upcomingExams(days: 120).map((e) => e.toJson()).toList(),
+      };
+
+  String exportText() => const JsonEncoder.withIndent(' ').convert({
+        'exported': DateTime.now().toIso8601String(),
+        'pages': redactedExport(pages.values, schoolNo: schoolNo),
+      });
+}
+
+/// The in-app browser only goes to MEB and e-Devlet, and only there are the
+/// saved login details typed in.
+bool isAllowedHost(String host) {
+  final h = host.toLowerCase();
+  return h == 'meb.gov.tr' || h.endsWith('.meb.gov.tr') || h == 'turkiye.gov.tr' || h.endsWith('.turkiye.gov.tr');
+}
+
+bool isMebHost(String host) {
+  final h = host.toLowerCase();
+  return h == 'meb.gov.tr' || h.endsWith('.meb.gov.tr');
+}
