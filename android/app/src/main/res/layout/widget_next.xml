@@ -1,15 +1,15 @@
 <?xml version="1.0" encoding="utf-8"?>
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:id="@+id/root" android:layout_width="match_parent" android:layout_height="match_parent"
-    android:background="@drawable/w_paper" android:paddingStart="18dp" android:paddingEnd="18dp"
+    android:background="@drawable/w_bg_midnight" android:paddingStart="18dp" android:paddingEnd="18dp"
     android:paddingTop="10dp" android:paddingBottom="10dp" android:orientation="horizontal" android:gravity="center_vertical">
-    <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
-        android:text="*" android:textColor="#C4410C" android:textSize="18sp" android:fontFamily="monospace" android:textStyle="bold"/>
+    <TextView android:id="@+id/star" android:layout_width="wrap_content" android:layout_height="wrap_content"
+        android:text="*" android:textColor="#F0894A" android:textSize="18sp" android:fontFamily="monospace" android:textStyle="bold"/>
     <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1"
         android:layout_marginStart="12dp" android:orientation="vertical">
         <TextView android:id="@+id/kicker" android:layout_width="wrap_content" android:layout_height="wrap_content"
-            android:text="YARIN" android:textColor="#C4410C" android:textSize="10.5sp" android:fontFamily="monospace" android:letterSpacing="0.04"/>
+            android:text="YARIN" android:textColor="#F0894A" android:textSize="10.5sp" android:fontFamily="monospace" android:letterSpacing="0.04"/>
         <TextView android:id="@+id/title" android:layout_width="match_parent" android:layout_height="wrap_content"
-            android:textColor="#141414" android:textSize="14sp" android:fontFamily="sans-serif-medium" android:maxLines="1" android:ellipsize="end"/>
+            android:textColor="#F1EEE8" android:textSize="14sp" android:fontFamily="sans-serif-medium" android:maxLines="1" android:ellipsize="end"/>
     </LinearLayout>
 </LinearLayout>

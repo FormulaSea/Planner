@@ -150,12 +150,59 @@ class Subject {
   Map<String, dynamic> toJson() => {'name': name, 'level': level};
 }
 
+/// Reminder notifications. Times are minutes after midnight.
+class Reminders {
+  bool enabled;
+  Map<String, int> taskTimes; // day group -> time of the "today's task" reminder
+  bool minimum;
+  int minimumTime;
+  bool deadlines;
+  bool sunday;
+  int sundayTime;
+
+  Reminders({
+    this.enabled = true,
+    Map<String, int>? taskTimes,
+    this.minimum = true,
+    this.minimumTime = 21 * 60 + 30,
+    this.deadlines = true,
+    this.sunday = true,
+    this.sundayTime = 20 * 60,
+  }) : taskTimes = taskTimes ?? {'mw': 17 * 60 + 30, 'tf': 18 * 60 + 30, 'we': 11 * 60};
+
+  factory Reminders.fromJson(Map<String, dynamic> j) {
+    final d = Reminders();
+    final t = _map(j['taskTimes']);
+    return Reminders(
+      enabled: _bool(j['enabled'], d.enabled),
+      taskTimes: {for (final k in const ['mw', 'tf', 'we']) k: _int(t[k], d.taskTimes[k]!)},
+      minimum: _bool(j['minimum'], d.minimum),
+      minimumTime: _int(j['minimumTime'], d.minimumTime),
+      deadlines: _bool(j['deadlines'], d.deadlines),
+      sunday: _bool(j['sunday'], d.sunday),
+      sundayTime: _int(j['sundayTime'], d.sundayTime),
+    );
+  }
+
+  Map<String, dynamic> toJson() => {
+        'enabled': enabled,
+        'taskTimes': taskTimes,
+        'minimum': minimum,
+        'minimumTime': minimumTime,
+        'deadlines': deadlines,
+        'sunday': sunday,
+        'sundayTime': sundayTime,
+      };
+}
+
 class Settings {
   List<Goal> goals;
   List<Subject> subjects;
   int reviewMinutes;
   bool carryOver;
-  String theme; // 'midnight' | 'light'
+  String theme; // light | ivory | midnight | plum
+  String widgetTheme; // 'app' or a theme name
+  Reminders reminders;
   String repo;
   String branch;
 
@@ -165,9 +212,11 @@ class Settings {
     this.reviewMinutes = 20,
     this.carryOver = true,
     this.theme = 'midnight',
+    this.widgetTheme = 'app',
+    Reminders? reminders,
     this.repo = 'FormulaSea/Planner',
     this.branch = 'main',
-  });
+  }) : reminders = reminders ?? Reminders();
 
   static const maxGoals = 3;
 
@@ -200,6 +249,8 @@ class Settings {
       reviewMinutes: _int(j['reviewMinutes'], d.reviewMinutes),
       carryOver: _bool(j['carryOver'], d.carryOver),
       theme: _str(j['theme'], d.theme),
+      widgetTheme: _str(j['widgetTheme'], d.widgetTheme),
+      reminders: j['reminders'] is Map ? Reminders.fromJson(_map(j['reminders'])) : Reminders(),
       repo: _str(j['repo'], d.repo),
       branch: _str(j['branch'], d.branch),
     );
@@ -211,6 +262,8 @@ class Settings {
         'reviewMinutes': reviewMinutes,
         'carryOver': carryOver,
         'theme': theme,
+        'widgetTheme': widgetTheme,
+        'reminders': reminders.toJson(),
         'repo': repo,
         'branch': branch,
       };

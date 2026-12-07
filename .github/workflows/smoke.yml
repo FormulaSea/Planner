@@ -53,10 +53,21 @@ jobs:
           set -x
           mkdir -p smoke
           adb install -r planner-x64.apk > smoke/install.txt 2>&1
+          adb shell pm grant com.formulasea.planner android.permission.POST_NOTIFICATIONS || true
           adb logcat -c
           adb shell am start -W -n com.formulasea.planner/.MainActivity > smoke/start.txt 2>&1
           sleep 25
           adb exec-out screencap -p > smoke/screen.png
+          adb shell wm size > smoke/size.txt
+          W=$(adb shell wm size | grep -oE '[0-9]+x[0-9]+' | tail -1 | cut -dx -f1); H=$(adb shell wm size | grep -oE '[0-9]+x[0-9]+' | tail -1 | cut -dx -f2)
+          adb shell input tap $((W * 7 / 8)) $((H - H / 30)); sleep 3
+          adb exec-out screencap -p > smoke/settings.png
+          adb shell input swipe $((W / 2)) $((H * 3 / 4)) $((W / 2)) $((H / 5)) 400; sleep 2
+          adb exec-out screencap -p > smoke/settings2.png
+          adb shell input swipe $((W / 2)) $((H * 3 / 4)) $((W / 2)) $((H / 5)) 400; sleep 2
+          adb exec-out screencap -p > smoke/settings3.png
+          adb shell input tap $((W / 8)) $((H - H / 30)); sleep 2
+          adb shell dumpsys alarm | grep -c com.formulasea.planner > smoke/alarms.txt || true
           adb shell pidof com.formulasea.planner > smoke/pid.txt 2>&1 || echo "not running" > smoke/pid.txt
           adb logcat -d > smoke/logcat-full.txt
           grep -E "AndroidRuntime|FATAL|flutter|PLANNER|planner|DEBUG  |libc " smoke/logcat-full.txt | head -400 > smoke/logcat.txt || true

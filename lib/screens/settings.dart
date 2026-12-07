@@ -3,6 +3,7 @@ import 'package:provider/provider.dart';
 
 import '../dates.dart';
 import '../models.dart';
+import '../reminders.dart';
 import '../state.dart';
 import '../theme.dart';
 import '../ui/common.dart';
@@ -93,6 +94,42 @@ class SettingsScreen extends StatelessWidget {
           ),
         ),
         Section(
+          title: 'Görünüm',
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              const SizedBox(height: 8),
+              Row(
+                children: [
+                  for (final t in PC.all)
+                    Expanded(
+                      child: Padding(
+                        padding: EdgeInsets.only(right: t == PC.all.last ? 0 : 8),
+                        child: _ThemeTile(theme: t, selected: s.settings.theme == t.name, onTap: () => s.setTheme(t.name)),
+                      ),
+                    ),
+                ],
+              ),
+              const SizedBox(height: 16),
+              Text('Widget teması', style: T.body(context, size: 12.5, color: c.muted)),
+              const SizedBox(height: 6),
+              Wrap(
+                spacing: 6,
+                runSpacing: 6,
+                children: [
+                  for (final k in ['app', ...PC.labels.keys])
+                    _Pick(
+                      label: k == 'app' ? 'Uygulamayla aynı' : PC.labels[k]!,
+                      selected: s.settings.widgetTheme == k,
+                      onTap: () => s.setWidgetTheme(k),
+                    ),
+                ],
+              ),
+            ],
+          ),
+        ),
+        const _RemindersSection(),
+        Section(
           title: 'Genel',
           child: HairList(children: [
             _Row(
@@ -120,30 +157,10 @@ class SettingsScreen extends StatelessWidget {
               sub: 'Her sabah otomatik',
               trailing: Switch(value: s.settings.carryOver, onChanged: s.setCarryOver),
             ),
-            _Row(
-              title: 'Tema',
-              trailing: SegmentedButton<String>(
-                segments: const [
-                  ButtonSegment(value: 'light', label: Text('Light')),
-                  ButtonSegment(value: 'midnight', label: Text('Midnight')),
-                ],
-                selected: {s.settings.theme},
-                showSelectedIcon: false,
-                onSelectionChanged: (v) => s.setTheme(v.first),
-                style: ButtonStyle(
-                  visualDensity: VisualDensity.compact,
-                  textStyle: WidgetStatePropertyAll(T.body(context, size: 12.5, weight: FontWeight.w600)),
-                  backgroundColor: WidgetStateProperty.resolveWith((st) => st.contains(WidgetState.selected) ? c.ink : Colors.transparent),
-                  foregroundColor: WidgetStateProperty.resolveWith((st) => st.contains(WidgetState.selected) ? c.bg : c.muted),
-                  side: WidgetStatePropertyAll(BorderSide(color: c.line2)),
-                ),
-              ),
-            ),
-            _Row(title: 'Hatırlatmalar', sub: 'Sonra ayarlanacak', muted: true),
             _Row(title: 'Widget\'lar', sub: 'Ana ekranda boş yere uzun bas → Widget\'lar → Planner', muted: true),
           ]),
         ),
-        Text('Planner 0.1.1 · ${todayYmd()}', style: T.mono(context, size: 11)),
+        Text('Planner 0.2.0 · ${todayYmd()}', style: T.mono(context, size: 11)),
       ],
     );
   }
@@ -370,6 +387,214 @@ class _Row extends StatelessWidget {
             if (trailing != null) trailing!,
           ],
         ),
+      ),
+    );
+  }
+}
+
+
+class _ThemeTile extends StatelessWidget {
+  final PC theme;
+  final bool selected;
+  final VoidCallback onTap;
+  const _ThemeTile({required this.theme, required this.selected, required this.onTap});
+
+  @override
+  Widget build(BuildContext context) {
+    final c = PC.of(context);
+    final t = theme;
+    return GestureDetector(
+      onTap: onTap,
+      child: Column(
+        children: [
+          AnimatedContainer(
+            duration: const Duration(milliseconds: 160),
+            height: 64,
+            decoration: BoxDecoration(
+              color: t.bg,
+              borderRadius: BorderRadius.circular(10),
+              border: Border.all(color: selected ? c.ink : c.line2, width: selected ? 2 : 1),
+            ),
+            padding: const EdgeInsets.all(8),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Container(height: 5, width: 26, decoration: BoxDecoration(color: t.accent, borderRadius: BorderRadius.circular(3))),
+                const SizedBox(height: 6),
+                Container(height: 5, decoration: BoxDecoration(color: t.ink, borderRadius: BorderRadius.circular(3))),
+                const SizedBox(height: 5),
+                Container(height: 5, width: 34, decoration: BoxDecoration(color: t.line2, borderRadius: BorderRadius.circular(3))),
+              ],
+            ),
+          ),
+          const SizedBox(height: 6),
+          Text(PC.labels[t.name]!,
+              style: T.body(context, size: 12, weight: selected ? FontWeight.w600 : FontWeight.w400,
+                  color: selected ? c.ink : c.muted)),
+        ],
+      ),
+    );
+  }
+}
+
+class _Pick extends StatelessWidget {
+  final String label;
+  final bool selected;
+  final VoidCallback onTap;
+  const _Pick({required this.label, required this.selected, required this.onTap});
+
+  @override
+  Widget build(BuildContext context) {
+    final c = PC.of(context);
+    return InkWell(
+      borderRadius: BorderRadius.circular(8),
+      onTap: onTap,
+      child: Container(
+        height: 32,
+        padding: const EdgeInsets.symmetric(horizontal: 11),
+        decoration: BoxDecoration(
+          color: selected ? c.ink : Colors.transparent,
+          borderRadius: BorderRadius.circular(8),
+          border: Border.all(color: selected ? c.ink : c.line2),
+        ),
+        child: Center(
+          child: Text(label, style: T.body(context, size: 13, color: selected ? c.bg : c.ink, weight: FontWeight.w500)),
+        ),
+      ),
+    );
+  }
+}
+
+class _RemindersSection extends StatelessWidget {
+  const _RemindersSection();
+
+  Future<void> _pickTime(BuildContext context, int current, void Function(int) onPicked) async {
+    final t = await showTimePicker(
+      context: context,
+      initialTime: TimeOfDay(hour: current ~/ 60, minute: current % 60),
+      builder: (ctx, child) => MediaQuery(
+        data: MediaQuery.of(ctx).copyWith(alwaysUse24HourFormat: true),
+        child: child!,
+      ),
+    );
+    if (t != null) onPicked(t.hour * 60 + t.minute);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final s = context.watch<AppState>();
+    final c = PC.of(context);
+    final r = s.settings.reminders;
+
+    Widget timeButton(int minutes, void Function(int) set) => GhostButton(
+          label: hhmm(minutes),
+          onTap: r.enabled ? () => _pickTime(context, minutes, set) : null,
+        );
+
+    return Section(
+      title: 'Hatırlatmalar',
+      action: Switch(
+        value: r.enabled,
+        onChanged: (v) async {
+          final ok = await s.enableReminders(v);
+          if (v && !ok && context.mounted) {
+            ScaffoldMessenger.of(context).showSnackBar(
+              const SnackBar(content: Text('Bildirim izni verilmedi. Ayarlar → Uygulamalar → Planner → Bildirimler.')),
+            );
+          }
+        },
+      ),
+      child: Opacity(
+        opacity: r.enabled ? 1 : 0.45,
+        child: HairList(children: [
+          Padding(
+            padding: const EdgeInsets.symmetric(vertical: 10),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text('Günün işi', style: T.body(context)),
+                Text('İş bitmişse gelmez. Dünden kalan varsa yazar.', style: T.body(context, size: 12.5, color: c.muted)),
+                const SizedBox(height: 8),
+                Row(
+                  children: [
+                    for (final g in const ['mw', 'tf', 'we'])
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(kGroupLabels[g]!, style: T.mono(context, size: 11)),
+                            const SizedBox(height: 4),
+                            timeButton(r.taskTimes[g]!, (m) => s.updateReminders((x) => x.taskTimes[g] = m)),
+                          ],
+                        ),
+                      ),
+                  ],
+                ),
+              ],
+            ),
+          ),
+          _ReminderRow(
+            title: 'Akşam minimum kontrolü',
+            sub: 'Soru ya da tekrar eksikse ne kaldığını yazar',
+            on: r.minimum,
+            onChanged: r.enabled ? (v) => s.updateReminders((x) => x.minimum = v) : null,
+            time: timeButton(r.minimumTime, (m) => s.updateReminders((x) => x.minimumTime = m)),
+          ),
+          _ReminderRow(
+            title: 'Teslim yaklaşınca',
+            sub: '1 hafta ve 1 gün önce, 09:00',
+            on: r.deadlines,
+            onChanged: r.enabled ? (v) => s.updateReminders((x) => x.deadlines = v) : null,
+          ),
+          _ReminderRow(
+            title: 'Pazar planlama',
+            sub: 'Gelecek haftayı planlama hatırlatması',
+            on: r.sunday,
+            onChanged: r.enabled ? (v) => s.updateReminders((x) => x.sunday = v) : null,
+            time: timeButton(r.sundayTime, (m) => s.updateReminders((x) => x.sundayTime = m)),
+          ),
+          Padding(
+            padding: const EdgeInsets.symmetric(vertical: 10),
+            child: Row(
+              children: [
+                Expanded(child: Text('Deneme bildirimi', style: T.body(context))),
+                GhostButton(label: 'Gönder', onTap: r.enabled ? ReminderService.test : null),
+              ],
+            ),
+          ),
+        ]),
+      ),
+    );
+  }
+}
+
+class _ReminderRow extends StatelessWidget {
+  final String title;
+  final String sub;
+  final bool on;
+  final ValueChanged<bool>? onChanged;
+  final Widget? time;
+  const _ReminderRow({required this.title, required this.sub, required this.on, this.onChanged, this.time});
+
+  @override
+  Widget build(BuildContext context) {
+    final c = PC.of(context);
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 8),
+      child: Row(
+        children: [
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(title, style: T.body(context)),
+                Text(sub, style: T.body(context, size: 12.5, color: c.muted)),
+              ],
+            ),
+          ),
+          if (time != null && on) ...[time!, const SizedBox(width: 8)],
+          Switch(value: on, onChanged: onChanged),
+        ],
       ),
     );
   }

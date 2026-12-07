@@ -87,6 +87,18 @@ if "proguard-rules.pro" not in s:
     )
     s = s[: m.end()] + line + s[m.end():]
 
+# 4b. core library desugaring (flutter_local_notifications needs it)
+if "isCoreLibraryDesugaringEnabled" not in s and "coreLibraryDesugaringEnabled" not in s:
+    m = re.search(r"(^\s*compileOptions\s*\{[^\n]*\n)", s, re.M)
+    if not m:
+        sys.exit(f"{p}: compileOptions not found")
+    s = s[: m.end()] + ("        isCoreLibraryDesugaringEnabled = true\n" if is_kts else "        coreLibraryDesugaringEnabled true\n") + s[m.end():]
+    s = s.rstrip() + (
+        '\n\ndependencies {\n    coreLibraryDesugaring("com.android.tools:desugar_jdk_libs:2.1.4")\n}\n'
+        if is_kts
+        else "\n\ndependencies {\n    coreLibraryDesugaring 'com.android.tools:desugar_jdk_libs:2.1.4'\n}\n"
+    )
+
 p.write_text(s)
 
 # 5. R8 compat mode: full mode also strips classes that libraries build by reflection.

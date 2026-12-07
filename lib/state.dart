@@ -8,6 +8,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import 'dates.dart';
 import 'models.dart';
+import 'reminders.dart';
 import 'sync.dart';
 import 'widget_bridge.dart';
 
@@ -80,6 +81,15 @@ class AppState extends ChangeNotifier {
     notifyListeners();
     unawaited(_refreshWidgets());
     unawaited(pull());
+    if (settings.reminders.enabled) {
+      // Android 13+ asks once; a refusal turns reminders off so the switch tells the truth.
+      unawaited(ReminderService.requestPermission().then((ok) {
+        if (!ok) {
+          settings.reminders.enabled = false;
+          _changed(push: false);
+        }
+      }));
+    }
   }
 
   GitHubFiles get _files => GitHubFiles(repo: settings.repo, branch: settings.branch, token: token);
@@ -184,7 +194,13 @@ class AppState extends ChangeNotifier {
     if (push) _schedulePush();
   }
 
-  Future<void> _refreshWidgets() => WidgetBridge.update(this);
+  Future<void> _refreshWidgets() {
+    _remTimer?.cancel();
+    _remTimer = Timer(const Duration(seconds: 2), () => ReminderService.reschedule(this));
+    return WidgetBridge.update(this);
+  }
+
+  Timer? _remTimer;
 
   // ---------------------------------------------------------------- tasks
 
@@ -402,6 +418,27 @@ class AppState extends ChangeNotifier {
   void setTheme(String v) {
     settings.theme = v;
     _changed(push: false);
+  }
+
+  void setWidgetTheme(String v) {
+    settings.widgetTheme = v;
+    _changed(push: false);
+  }
+
+  /// Resolved theme name the widgets draw with.
+  String get widgetThemeName => settings.widgetTheme == 'app' ? settings.theme : settings.widgetTheme;
+
+  void updateReminders(void Function(Reminders r) change) {
+    change(settings.reminders);
+    _changed();
+  }
+
+  Future<bool> enableReminders(bool on) async {
+    var granted = true;
+    if (on) granted = await ReminderService.requestPermission();
+    settings.reminders.enabled = on && granted;
+    _changed();
+    return granted;
   }
 
   void setRepo(String repo) {

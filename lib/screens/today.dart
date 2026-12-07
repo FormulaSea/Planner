@@ -5,6 +5,7 @@ import '../dates.dart';
 import '../state.dart';
 import '../theme.dart';
 import '../ui/common.dart';
+import '../ui/mica.dart';
 import 'sheets.dart';
 
 class TodayScreen extends StatelessWidget {
@@ -151,17 +152,7 @@ class _TaskCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final s = context.read<AppState>();
     final c = PC.of(context);
-    return Container(
-      decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: c.line),
-        gradient: RadialGradient(
-          center: const Alignment(1.1, -1.2),
-          radius: 1.3,
-          colors: [Color.alphaBlend(c.accent.withValues(alpha: c.dark ? 0.28 : 0.18), c.paper), c.paper],
-        ),
-      ),
-      padding: const EdgeInsets.fromLTRB(20, 18, 20, 16),
+    return MicaCard(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [

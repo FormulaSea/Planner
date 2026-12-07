@@ -50,7 +50,7 @@ class PlannerApp extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = context.select<AppState, String>((s) => s.settings.theme);
-    final pc = theme == 'light' ? PC.light : PC.midnight;
+    final pc = PC.byName(theme);
     return MaterialApp(
       title: 'Planner',
       debugShowCheckedModeBanner: false,

@@ -32,6 +32,7 @@ class WidgetBridge {
       }
       final snapshot = {
         'generated': DateTime.now().toIso8601String(),
+        'theme': s.widgetThemeName,
         'reviewMinutes': s.settings.reviewMinutes,
         'carry': s.settings.carryOver,
         'days': days,
