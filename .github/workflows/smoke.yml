@@ -40,7 +40,7 @@ jobs:
         run: |
           cp build/app/outputs/flutter-apk/app-release.apk planner-x64.apk
           rm -rf build ~/.gradle/caches android/.gradle
-          sudo rm -rf /usr/share/dotnet /opt/ghc /usr/local/share/boost /usr/local/lib/android/sdk/ndk "$AGENT_TOOLSDIRECTORY" /usr/local/.ghcup || true
+          sudo rm -rf /usr/share/dotnet /opt/ghc /usr/local/share/boost /usr/local/lib/android/sdk/ndk /usr/local/.ghcup || true
           df -h / | tail -1
       - name: Enable KVM
         run: |
