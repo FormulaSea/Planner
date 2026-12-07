@@ -77,12 +77,13 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          mkdir -p /tmp/st && cp ci-report.md /tmp/st/status.md
-          cd /tmp/st
-          git init -q && git checkout -q -b ci-status
+          mkdir -p /tmp/st && cd /tmp/st
+          git init -q && git remote add origin "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git"
+          git fetch -q --depth=1 origin ci-status && git checkout -q -b ci-status FETCH_HEAD || git checkout -q -b ci-status
+          cp "$GITHUB_WORKSPACE/ci-report.md" status.md
           git add status.md
-          git -c user.name="planner-ci" -c user.email="ci@planner.local" commit -qm "CI ${GITHUB_SHA::7}"
-          git push -qf "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" ci-status
+          git -c user.name="planner-ci" -c user.email="ci@planner.local" commit -qm "CI ${GITHUB_SHA::7}" || true
+          for i in 1 2 3; do git push -q origin ci-status && break; git fetch -q --depth=1 origin ci-status && git rebase -q FETCH_HEAD; done
 
       - uses: actions/upload-artifact@v4
         if: steps.run.outputs.ok == '1'

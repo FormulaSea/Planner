@@ -28,8 +28,9 @@ s, n = re.subn(r"minSdk\s*=\s*[^\n]+", "minSdk = 34", s) if is_kts else re.subn(
 if n == 0:
     sys.exit(f"{p}: minSdk line not found")
 
-# 2. arm64 only
-if "abiFilters" not in s:
+# 2. arm64 only (PL_ABI=none skips the filter, for emulator smoke tests)
+import os
+if os.environ.get("PL_ABI") != "none" and "abiFilters" not in s:
     m = re.search(r"(^\s*defaultConfig\s*\{[^\n]*\n)", s, re.M)
     if not m:
         sys.exit(f"{p}: defaultConfig not found")

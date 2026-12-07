@@ -48,7 +48,20 @@ class AppState extends ChangeNotifier {
 
   // ---------------------------------------------------------------- loading
 
+  /// Set when start-up fails, so the app shows the reason instead of a blank screen.
+  String? initError;
+
   Future<void> init() async {
+    try {
+      await _init();
+    } catch (e, st) {
+      initError = '$e\n\n$st';
+      ready = true;
+      notifyListeners();
+    }
+  }
+
+  Future<void> _init() async {
     _prefs = await SharedPreferences.getInstance();
     final planText = _prefs.getString(_kPlan) ?? await rootBundle.loadString('data/plan.json');
     plan = Plan.fromJson(jsonDecode(planText) as Map<String, dynamic>);

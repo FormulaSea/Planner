@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
@@ -10,10 +12,36 @@ import 'state.dart';
 import 'theme.dart';
 
 void main() {
-  WidgetsFlutterBinding.ensureInitialized();
-  final state = AppState();
-  state.init();
-  runApp(ChangeNotifierProvider.value(value: state, child: const PlannerApp()));
+  runZonedGuarded(() {
+    WidgetsFlutterBinding.ensureInitialized();
+    // Show what went wrong instead of a grey box.
+    ErrorWidget.builder = (d) => _ErrorText('${d.exceptionAsString()}\n\n${d.stack ?? ''}');
+    final state = AppState();
+    state.init();
+    runApp(ChangeNotifierProvider.value(value: state, child: const PlannerApp()));
+  }, (e, st) {
+    debugPrint('PLANNER_UNCAUGHT: $e\n$st');
+  });
+}
+
+class _ErrorText extends StatelessWidget {
+  final String text;
+  const _ErrorText(this.text);
+
+  @override
+  Widget build(BuildContext context) => Directionality(
+        textDirection: TextDirection.ltr,
+        child: Container(
+          color: const Color(0xFF111110),
+          padding: const EdgeInsets.all(16),
+          child: SingleChildScrollView(
+            child: Text(
+              'Planner hata verdi. Bu ekranın görüntüsünü at:\n\n$text',
+              style: const TextStyle(color: Color(0xFFF28A7E), fontSize: 12, fontFamily: 'JetBrainsMono'),
+            ),
+          ),
+        ),
+      );
 }
 
 class PlannerApp extends StatelessWidget {
@@ -71,6 +99,7 @@ class _ShellState extends State<Shell> with WidgetsBindingObserver {
       systemNavigationBarIconBrightness: c.dark ? Brightness.light : Brightness.dark,
     ));
     if (!s.ready) return Scaffold(backgroundColor: c.bg);
+    if (s.initError != null) return Scaffold(backgroundColor: c.bg, body: SafeArea(child: _ErrorText(s.initError!)));
 
     const pages = [TodayScreen(), WeekScreen(), WorkScreen(), SettingsScreen()];
     return Scaffold(
