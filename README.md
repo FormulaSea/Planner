@@ -5,7 +5,7 @@ Kerem'in haftalık planı: günün tek işi, günlük minimumlar (soru hedefleri
 - **Plan:** `data/plan.json` — sohbette planlanır, Claude yazar. Uygulama açılışta çeker.
 - **İlerleme:** `data/progress.json` — uygulama yazar (GitHub token gerekir).
 - **Kurulum:** [Planner.apk (en yeni)](https://github.com/FormulaSea/Planner/releases/latest/download/Planner.apk)
-- **Sürüm çıkarma:** `v0.2.0` gibi bir tag push et ya da Actions → Release → Run workflow.
+- **Sürüm çıkarma:** `pubspec.yaml` sürümünü artır, `main`i `release` dalına push et (ya da Actions → Release → Run workflow).
 - **Derleme raporu:** `ci-status` dalındaki `status.md`.
 
 Ana ekran widget'ları: Bugün (4×2, cam), Geri sayım (2×2, cam), Soru halkası (2×2, koyu), Hafta şeridi (4×1, cam), Sıradaki (4×1, kâğıt).

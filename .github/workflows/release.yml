@@ -1,10 +1,12 @@
 name: Release
 
-# Push a tag like v0.1.0 (or run it from Actions) to build a signed arm64 APK
-# and publish it as a GitHub Release. Download link that is always newest:
-# https://github.com/FormulaSea/Planner/releases/latest/download/Planner.apk
+# Builds a signed arm64 APK and publishes it as a GitHub Release when:
+# - the `release` branch is pushed (version comes from pubspec.yaml), or
+# - a tag like v0.2.0 is pushed, or Actions → Release → Run workflow.
+# Always-newest download: https://github.com/FormulaSea/Planner/releases/latest/download/Planner.apk
 on:
   push:
+    branches: [release]
     tags: ["v*.*.*"]
   workflow_dispatch:
     inputs:
@@ -24,7 +26,10 @@ jobs:
         id: v
         shell: bash
         run: |
-          if [ "${{ github.event_name }}" = "push" ]; then V="${GITHUB_REF_NAME#v}"; else V="${{ inputs.version }}"; V="${V#v}"; fi
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then V="${{ inputs.version }}"
+          elif [ "${GITHUB_REF_TYPE}" = "tag" ]; then V="${GITHUB_REF_NAME}"
+          else V=$(grep -E '^version:' pubspec.yaml | sed -E 's/version:[[:space:]]*([0-9.]+).*/\1/'); fi
+          V="${V#v}"
           [[ "$V" =~ ^([0-9]+)\.([0-9]+)\.([0-9]+)$ ]] || { echo "::error::Bad version $V"; exit 1; }
           B=$(( ${BASH_REMATCH[1]} * 10000 + ${BASH_REMATCH[2]} * 100 + ${BASH_REMATCH[3]} ))
           echo "version=$V" >> "$GITHUB_OUTPUT"
