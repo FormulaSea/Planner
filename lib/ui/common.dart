@@ -9,8 +9,11 @@ class Kicker extends StatelessWidget {
   const Kicker(this.text, {super.key, this.color});
   @override
   Widget build(BuildContext context) =>
-      Text(text.toUpperCase(), style: T.kicker(context).copyWith(color: color));
+      Text(trUpper(text), style: T.kicker(context).copyWith(color: color));
 }
+
+/// Turkish upper case: i → İ, ı → I.
+String trUpper(String s) => s.replaceAll('i', 'İ').replaceAll('ı', 'I').toUpperCase();
 
 class PageHeader extends StatelessWidget {
   final String kicker;
