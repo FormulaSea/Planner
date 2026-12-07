@@ -1,0 +1,87 @@
+{
+  "updated": "2026-12-07T09:07:04.977655",
+  "planUpdated": "2026-12-07T02:45:00+03:00",
+  "days": {},
+  "done": {},
+  "taskEdits": {},
+  "added": [],
+  "pieceEdits": {},
+  "removed": {},
+  "settings": {
+    "goals": [
+      {
+        "name": "TYT mat",
+        "targets": {
+          "mw": 30,
+          "tf": 15,
+          "we": 40
+        }
+      },
+      {
+        "name": "Geometri",
+        "targets": {
+          "mw": 10,
+          "tf": 5,
+          "we": 20
+        }
+      }
+    ],
+    "subjects": [
+      {
+        "name": "Matematik AA",
+        "level": "HL"
+      },
+      {
+        "name": "Fizik",
+        "level": "HL"
+      },
+      {
+        "name": "Kimya",
+        "level": "SL"
+      },
+      {
+        "name": "Global Politics",
+        "level": "SL"
+      },
+      {
+        "name": "English B",
+        "level": "HL"
+      },
+      {
+        "name": "Turkish A",
+        "level": "SL"
+      },
+      {
+        "name": "TOK",
+        "level": ""
+      },
+      {
+        "name": "EE",
+        "level": ""
+      },
+      {
+        "name": "TYT",
+        "level": ""
+      }
+    ],
+    "reviewMinutes": 20,
+    "carryOver": true,
+    "theme": "plum",
+    "widgetTheme": "app",
+    "reminders": {
+      "enabled": true,
+      "taskTimes": {
+        "mw": 1050,
+        "tf": 1110,
+        "we": 660
+      },
+      "minimum": true,
+      "minimumTime": 1290,
+      "deadlines": true,
+      "sunday": true,
+      "sundayTime": 1200
+    },
+    "repo": "FormulaSea/Planner",
+    "branch": "main"
+  }
+}
