@@ -13,7 +13,12 @@ class SchoolStore extends ChangeNotifier {
   static const _kData = 'school';
   static const _kTc = 'eokulTc';
   static const _kNo = 'eokulNo';
-  static const defaultUrl = 'https://e-okul.meb.gov.tr/';
+  static const eokulUrl = 'https://e-okul.meb.gov.tr/';
+
+  /// The page the official VBS app opens: e-Devlet's student list, from which
+  /// "Veli Bilgilendirme Sistemine Bağlan" leads into e-Okul. The e-Devlet
+  /// session lives in the WebView's cookies, so it survives app restarts.
+  static const edevletUrl = 'https://www.turkiye.gov.tr/ogrenci-bilgi-sistemi';
 
   SharedPreferences? _prefs;
   FlutterSecureStorage? _secure;
@@ -23,9 +28,25 @@ class SchoolStore extends ChangeNotifier {
   bool share = false;
   int limitUnexcused = 10;
   int limitTotal = 30;
-  String startUrl = defaultUrl;
   String? tc;
   String? schoolNo;
+
+  /// 'edevlet' (default: session kept, automatic refresh) or 'eokul' (TC + school no + code).
+  String method = 'edevlet';
+  bool autoSync = true;
+
+  /// The school number of the student picked on the e-Devlet list.
+  String? studentNo;
+
+  /// Links found in the e-Okul VBS menu on the last refresh: {'text', 'path'}.
+  List<Map<String, String>> menu = const [];
+
+  DateTime? lastSyncAt;
+  String? lastSyncError;
+  bool loginNeeded = false;
+
+  String get startUrl => method == 'eokul' ? eokulUrl : edevletUrl;
+  bool get connectedOnce => lastSyncAt != null || studentNo != null;
 
   /// Called after anything changes; [pushNeeded] when progress.json should be rewritten.
   void Function(bool pushNeeded)? onChanged;
@@ -45,7 +66,16 @@ class SchoolStore extends ChangeNotifier {
         share = j['share'] == true;
         limitUnexcused = (j['limitUnexcused'] as num?)?.toInt() ?? 10;
         limitTotal = (j['limitTotal'] as num?)?.toInt() ?? 30;
-        startUrl = (j['startUrl'] as String?) ?? defaultUrl;
+        method = (j['method'] as String?) ?? 'edevlet';
+        autoSync = j['autoSync'] != false;
+        studentNo = j['studentNo'] as String?;
+        menu = [
+          for (final m in (j['menu'] as List? ?? const []))
+            {for (final e in (m as Map).entries) '${e.key}': '${e.value}'}
+        ];
+        lastSyncAt = DateTime.tryParse('${j['lastSyncAt']}');
+        lastSyncError = j['lastSyncError'] as String?;
+        loginNeeded = j['loginNeeded'] == true;
       } catch (_) {
         pages.clear();
       }
@@ -66,7 +96,13 @@ class SchoolStore extends ChangeNotifier {
         'share': share,
         'limitUnexcused': limitUnexcused,
         'limitTotal': limitTotal,
-        'startUrl': startUrl,
+        'method': method,
+        'autoSync': autoSync,
+        'studentNo': studentNo,
+        'menu': menu,
+        'lastSyncAt': lastSyncAt?.toIso8601String(),
+        'lastSyncError': lastSyncError,
+        'loginNeeded': loginNeeded,
       }),
     );
   }
@@ -187,11 +223,44 @@ class SchoolStore extends ChangeNotifier {
     _changed();
   }
 
-  void setStartUrl(String url) {
-    final u = Uri.tryParse(url.trim());
-    if (u == null || u.scheme != 'https' || !isAllowedHost(u.host)) return;
-    startUrl = u.toString();
+  void setMethod(String m) {
+    method = m == 'eokul' ? 'eokul' : 'edevlet';
     _changed();
+  }
+
+  void setAutoSync(bool v) {
+    autoSync = v;
+    _changed();
+  }
+
+  void setStudent(String? no) {
+    studentNo = (no ?? '').trim().isEmpty ? null : no!.trim();
+    _changed();
+  }
+
+  void setMenu(List<Map<String, String>> links) {
+    menu = links;
+    _save();
+  }
+
+  /// Outcome of an automatic refresh.
+  void syncResult({bool ok = false, bool needLogin = false, String? error}) {
+    if (ok) {
+      lastSyncAt = DateTime.now();
+      lastSyncError = null;
+      loginNeeded = false;
+    } else {
+      loginNeeded = needLogin;
+      lastSyncError = error;
+    }
+    _changed();
+  }
+
+  /// Whether Planner should refresh by itself now (on open / resume).
+  bool get autoDue {
+    if (!autoSync || method != 'edevlet' || loginNeeded || !connectedOnce) return false;
+    final last = lastSyncAt;
+    return last == null || DateTime.now().difference(last) > const Duration(hours: 2);
   }
 
   /// What goes to progress.json when sharing is on: no TC, no name, no raw pages.
@@ -206,7 +275,8 @@ class SchoolStore extends ChangeNotifier {
 
   String exportText() => const JsonEncoder.withIndent(' ').convert({
         'exported': DateTime.now().toIso8601String(),
-        'pages': redactedExport(pages.values, schoolNo: schoolNo),
+        'menu': menu,
+        'pages': redactedExport(pages.values, schoolNo: schoolNo ?? studentNo),
       });
 }
 

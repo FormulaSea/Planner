@@ -3,6 +3,9 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
+import 'package:webview_flutter/webview_flutter.dart';
+
+import 'eokul/sync.dart';
 
 import 'screens/school.dart';
 import 'screens/settings.dart';
@@ -23,6 +26,7 @@ void main() {
       providers: [
         ChangeNotifierProvider.value(value: state),
         ChangeNotifierProvider.value(value: state.school),
+        ChangeNotifierProvider(create: (_) => SchoolSync(state.school)),
       ],
       child: const PlannerApp(),
     ));
@@ -92,8 +96,13 @@ class _ShellState extends State<Shell> with WidgetsBindingObserver {
   void didChangeAppLifecycleState(AppLifecycleState st) {
     final s = context.read<AppState>();
     if (st == AppLifecycleState.paused) s.flush();
-    if (st == AppLifecycleState.resumed) s.pull();
+    if (st == AppLifecycleState.resumed) {
+      s.pull();
+      context.read<SchoolSync>().maybeAuto();
+    }
   }
+
+  bool _autoChecked = false;
 
   @override
   Widget build(BuildContext context) {
@@ -108,9 +117,30 @@ class _ShellState extends State<Shell> with WidgetsBindingObserver {
     if (!s.ready) return Scaffold(backgroundColor: c.bg);
     if (s.initError != null) return Scaffold(backgroundColor: c.bg, body: SafeArea(child: _ErrorText(s.initError!)));
 
+    if (!_autoChecked) {
+      _autoChecked = true;
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) context.read<SchoolSync>().maybeAuto();
+      });
+    }
+    final web = context.select<SchoolSync, WebViewController?>((x) => x.web);
+
     const pages = [TodayScreen(), WeekScreen(), SchoolScreen(), WorkScreen(), SettingsScreen()];
     return Scaffold(
-      body: SafeArea(bottom: false, child: IndexedStack(index: _tab, children: pages)),
+      body: Stack(
+        children: [
+          SafeArea(bottom: false, child: IndexedStack(index: _tab, children: pages)),
+          // The automatic e-Okul refresh runs in this out-of-sight browser.
+          if (web != null)
+            Positioned(
+              left: 0,
+              top: 0,
+              width: 2,
+              height: 2,
+              child: IgnorePointer(child: Opacity(opacity: 0.01, child: WebViewWidget(controller: web))),
+            ),
+        ],
+      ),
       bottomNavigationBar: _TabBar(index: _tab, onTap: (i) => setState(() => _tab = i)),
     );
   }

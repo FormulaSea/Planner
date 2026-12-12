@@ -1,14 +1,14 @@
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
-import 'package:webview_flutter/webview_flutter.dart';
 
 import '../dates.dart';
 import '../eokul/school_data.dart';
 import '../eokul/school_store.dart';
+import '../eokul/sync.dart';
 import '../theme.dart';
 import '../ui/common.dart';
 import 'eokul_web.dart';
+import 'school_settings.dart';
 
 String agoLabel(DateTime? t) {
   if (t == null) return 'hiç yenilenmedi';
@@ -21,11 +21,360 @@ String agoLabel(DateTime? t) {
 
 String fmtNum(double v) => v == v.roundToDouble() ? v.toStringAsFixed(0) : v.toStringAsFixed(1);
 
-Future<void> openEOkul(BuildContext context) =>
-    Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const EOkulWebScreen()));
+/// Opens e-Okul / e-Devlet in the visible browser. After an e-Devlet login the
+/// automatic refresh starts right away.
+Future<void> openEOkul(BuildContext context) async {
+  final store = context.read<SchoolStore>();
+  final sync = context.read<SchoolSync>();
+  final r = await Navigator.of(context).push<bool>(MaterialPageRoute(builder: (_) => const EOkulWebScreen()));
+  if (store.method == 'edevlet' && (r == true || store.loginNeeded || !store.connectedOnce)) {
+    sync.run();
+  }
+}
 
-class SchoolScreen extends StatelessWidget {
+Color gradeColor(PC c, double? v) => v == null ? c.muted : (v >= 85 ? c.ok : (v < 50 ? c.bad : (v < 70 ? c.warn : c.ink)));
+
+const _tabs = ['Özet', 'Notlar', 'Devamsızlık', 'Program'];
+
+class SchoolScreen extends StatefulWidget {
   const SchoolScreen({super.key});
+
+  @override
+  State<SchoolScreen> createState() => _SchoolScreenState();
+}
+
+class _SchoolScreenState extends State<SchoolScreen> {
+  int _tab = 0;
+
+  @override
+  Widget build(BuildContext context) {
+    final s = context.watch<SchoolStore>();
+    final c = PC.of(context);
+    return RefreshIndicator(
+      color: c.accent,
+      onRefresh: () async {
+        final sync = context.read<SchoolSync>();
+        if (s.method == 'edevlet' && s.connectedOnce) {
+          await sync.run();
+        } else {
+          await openEOkul(context);
+        }
+      },
+      child: ListView(
+        physics: const AlwaysScrollableScrollPhysics(),
+        padding: const EdgeInsets.fromLTRB(20, 12, 20, 32),
+        children: [
+          PageHeader(
+            kicker: 'e-Okul',
+            title: 'Okul',
+            trailing: IconButton(
+              tooltip: 'e-Okul ayarları',
+              icon: Icon(Icons.tune_rounded, color: c.sl),
+              onPressed: () =>
+                  Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const SchoolSettingsScreen())),
+            ),
+          ),
+          const _ConnectionCard(),
+          if (s.hasData) ...[
+            _Segments(index: _tab, onTap: (i) => setState(() => _tab = i)),
+            const SizedBox(height: 18),
+            switch (_tab) {
+              0 => const _Overview(),
+              1 => const _GradesTab(),
+              2 => const _AbsenceTab(),
+              _ => const _TimetableTab(),
+            },
+          ],
+        ],
+      ),
+    );
+  }
+}
+
+// ------------------------------------------------------------ connection
+
+class _ConnectionCard extends StatelessWidget {
+  const _ConnectionCard();
+
+  @override
+  Widget build(BuildContext context) {
+    final s = context.watch<SchoolStore>();
+    final sync = context.watch<SchoolSync>();
+    final c = PC.of(context);
+
+    Widget card({required Widget child, Color? color}) => Container(
+          width: double.infinity,
+          margin: const EdgeInsets.only(bottom: 18),
+          padding: const EdgeInsets.fromLTRB(16, 14, 16, 14),
+          decoration: BoxDecoration(
+            color: color ?? c.paper,
+            borderRadius: BorderRadius.circular(14),
+            border: Border.all(color: c.line),
+          ),
+          child: child,
+        );
+    Widget primary(String label, VoidCallback onTap) => FilledButton(
+          style: FilledButton.styleFrom(
+            backgroundColor: c.ink,
+            foregroundColor: c.bg,
+            minimumSize: const Size(0, 40),
+            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+          ),
+          onPressed: onTap,
+          child: Text(label, style: const TextStyle(fontWeight: FontWeight.w600)),
+        );
+
+    switch (sync.phase) {
+      case SyncPhase.running:
+        final frac = sync.total == 0 ? null : (sync.done / sync.total).clamp(0.0, 1.0);
+        return card(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                children: [
+                  SizedBox(
+                    width: 16,
+                    height: 16,
+                    child: CircularProgressIndicator(strokeWidth: 2, color: c.accent),
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(child: Text('Yenileniyor · ${sync.step}', style: T.body(context, weight: FontWeight.w500))),
+                  if (sync.total > 0) Text('${sync.done}/${sync.total}', style: T.mono(context, color: c.muted)),
+                ],
+              ),
+              const SizedBox(height: 10),
+              ClipRRect(
+                borderRadius: BorderRadius.circular(2),
+                child: LinearProgressIndicator(value: frac, minHeight: 3, color: c.accent, backgroundColor: c.line),
+              ),
+            ],
+          ),
+        );
+      case SyncPhase.needsStudent:
+        return card(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              const Kicker('Hangi öğrenci?'),
+              const SizedBox(height: 6),
+              Text('e-Devlet hesabında birden fazla öğrenci var. Seçtiğin hatırlanır.',
+                  style: T.body(context, size: 13, color: c.sl)),
+              const SizedBox(height: 10),
+              for (final st in sync.students)
+                Padding(
+                  padding: const EdgeInsets.only(bottom: 8),
+                  child: InkWell(
+                    borderRadius: BorderRadius.circular(10),
+                    onTap: () => sync.run(studentNo: st.no),
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+                      decoration: BoxDecoration(
+                        border: Border.all(color: c.line),
+                        borderRadius: BorderRadius.circular(10),
+                      ),
+                      child: Row(
+                        children: [
+                          Expanded(child: Text(st.name, style: T.body(context, weight: FontWeight.w500))),
+                          Text('no ${st.no}', style: T.mono(context, color: c.muted)),
+                          const SizedBox(width: 6),
+                          Icon(Icons.chevron_right_rounded, color: c.muted),
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
+            ],
+          ),
+        );
+      case SyncPhase.needsLogin:
+        return card(
+          child: _CardBody(
+            icon: Icons.lock_outline_rounded,
+            iconColor: c.warn,
+            title: 'e-Devlet oturumu kapanmış',
+            text: 'Bir kez giriş yap; sonra Planner yine kendisi yeniler.',
+            actions: [primary('e-Devlet ile giriş yap', () => openEOkul(context))],
+          ),
+        );
+      case SyncPhase.error:
+        return card(
+          child: _CardBody(
+            icon: Icons.error_outline_rounded,
+            iconColor: c.bad,
+            title: 'Yenilenemedi',
+            text: '${sync.error ?? 'Bilinmeyen hata'}. Kaydedilmiş veriler duruyor.',
+            actions: [
+              primary('Tekrar dene', () => sync.run()),
+              GhostButton(label: 'Tarayıcıda aç', icon: Icons.open_in_new_rounded, onTap: () => openEOkul(context)),
+            ],
+          ),
+        );
+      case SyncPhase.idle:
+        break;
+    }
+
+    if (!s.hasData && !s.connectedOnce) {
+      return card(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            const Kicker('e-Okul bağlantısı'),
+            const SizedBox(height: 8),
+            Text('Notların, devamsızlığın ve ders programın burada', style: T.display(context, size: 21)),
+            const SizedBox(height: 8),
+            Text(
+              'e-Devlet\'e bir kez giriş yaparsın, oturum açık kalır. Planner açıldıkça e-Okul\'u kendisi okur; '
+              'veriler yalnız telefonda durur.',
+              style: T.body(context, size: 13.5, color: c.sl),
+            ),
+            const SizedBox(height: 14),
+            Wrap(
+              spacing: 10,
+              runSpacing: 10,
+              crossAxisAlignment: WrapCrossAlignment.center,
+              children: [
+                primary('e-Devlet ile bağlan', () {
+                  s.setMethod('edevlet');
+                  openEOkul(context);
+                }),
+                TextButton(
+                  onPressed: () {
+                    s.setMethod('eokul');
+                    openEOkul(context);
+                  },
+                  child: Text('TC + okul no ile gir', style: T.body(context, size: 13, color: c.sl)),
+                ),
+              ],
+            ),
+          ],
+        ),
+      );
+    }
+
+    // Quiet status line.
+    final auto = s.method == 'edevlet';
+    final when = auto ? (s.lastSyncAt ?? s.lastRefresh) : s.lastRefresh;
+    final stale = when == null || DateTime.now().difference(when) > const Duration(hours: 12);
+    return Container(
+      margin: const EdgeInsets.only(bottom: 16),
+      child: Row(
+        children: [
+          Container(
+            width: 8,
+            height: 8,
+            decoration: BoxDecoration(color: stale ? c.warn : c.ok, shape: BoxShape.circle),
+          ),
+          const SizedBox(width: 8),
+          Expanded(
+            child: Text(
+              '${auto ? 'e-Devlet bağlı' : 'Elle yenileme'} · ${agoLabel(when)}',
+              style: T.body(context, size: 13, color: c.sl),
+            ),
+          ),
+          GhostButton(
+            label: 'Yenile',
+            icon: Icons.sync_rounded,
+            onTap: () => auto && s.connectedOnce ? sync.run() : openEOkul(context),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _CardBody extends StatelessWidget {
+  final IconData icon;
+  final Color iconColor;
+  final String title;
+  final String text;
+  final List<Widget> actions;
+  const _CardBody({required this.icon, required this.iconColor, required this.title, required this.text, required this.actions});
+
+  @override
+  Widget build(BuildContext context) {
+    final c = PC.of(context);
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Icon(icon, color: iconColor),
+        const SizedBox(width: 12),
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(title, style: T.body(context, weight: FontWeight.w600)),
+              const SizedBox(height: 4),
+              Text(text, style: T.body(context, size: 13, color: c.sl)),
+              const SizedBox(height: 12),
+              Wrap(spacing: 10, runSpacing: 8, crossAxisAlignment: WrapCrossAlignment.center, children: actions),
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+// ------------------------------------------------------------ segments
+
+class _Segments extends StatelessWidget {
+  final int index;
+  final ValueChanged<int> onTap;
+  const _Segments({required this.index, required this.onTap});
+
+  @override
+  Widget build(BuildContext context) {
+    final c = PC.of(context);
+    return Container(
+      padding: const EdgeInsets.all(3),
+      decoration: BoxDecoration(color: c.surface2, borderRadius: BorderRadius.circular(11)),
+      child: Row(
+        children: [
+          for (var i = 0; i < _tabs.length; i++)
+            Expanded(
+              child: GestureDetector(
+                behavior: HitTestBehavior.opaque,
+                onTap: () => onTap(i),
+                child: AnimatedContainer(
+                  duration: const Duration(milliseconds: 160),
+                  padding: const EdgeInsets.symmetric(vertical: 8),
+                  decoration: BoxDecoration(
+                    color: i == index ? c.bg : Colors.transparent,
+                    borderRadius: BorderRadius.circular(8),
+                    boxShadow: i == index
+                        ? [BoxShadow(color: Colors.black.withValues(alpha: 0.08), blurRadius: 6, offset: const Offset(0, 1))]
+                        : null,
+                  ),
+                  alignment: Alignment.center,
+                  child: Text(
+                    _tabs[i],
+                    style: T.body(context,
+                        size: 13, weight: i == index ? FontWeight.w600 : FontWeight.w400, color: i == index ? c.ink : c.sl),
+                  ),
+                ),
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+}
+
+class _Empty extends StatelessWidget {
+  final String text;
+  const _Empty(this.text);
+  @override
+  Widget build(BuildContext context) => Padding(
+        padding: const EdgeInsets.symmetric(vertical: 24),
+        child: Text(text, textAlign: TextAlign.center, style: T.body(context, size: 13.5, color: PC.of(context).muted)),
+      );
+}
+
+// ------------------------------------------------------------ overview
+
+class _Overview extends StatelessWidget {
+  const _Overview();
 
   @override
   Widget build(BuildContext context) {
@@ -34,59 +383,138 @@ class SchoolScreen extends StatelessWidget {
     final today = dateOnly(DateTime.now());
     final lessons = s.lessonsOn(today);
     final exams = s.upcomingExams();
+    final avgs = s.grades.map((g) => g.average).whereType<double>().toList();
+    final mean = avgs.isEmpty ? null : avgs.reduce((a, b) => a + b) / avgs.length;
+    final fresh = s.grades.where((g) => g.fresh).toList();
+    final next = exams.isEmpty ? null : exams.first;
+    final a = s.absence;
 
-    return ListView(
-      padding: const EdgeInsets.fromLTRB(20, 12, 20, 32),
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        PageHeader(
-          kicker: 'e-Okul · ${agoLabel(s.lastRefresh)}',
-          title: 'Okul',
-          trailing: s.hasData
-              ? GhostButton(label: 'Yenile', icon: Icons.sync_rounded, onTap: () => openEOkul(context))
-              : null,
+        Row(
+          children: [
+            Expanded(
+              child: _Tile(
+                label: 'Ortalama',
+                value: mean == null ? '–' : mean.toStringAsFixed(1),
+                sub: mean == null ? 'not yok' : 'tahmini · ${avgs.length} ders',
+                color: gradeColor(c, mean),
+              ),
+            ),
+            const SizedBox(width: 10),
+            Expanded(
+              child: _Tile(
+                label: 'Özürsüz',
+                value: a == null ? '–' : fmtNum(a.unexcused),
+                sub: a == null ? 'okunmadı' : '/ ${s.limitUnexcused} gün',
+                color: a == null
+                    ? c.muted
+                    : (a.unexcused / (s.limitUnexcused == 0 ? 1 : s.limitUnexcused) >= 0.8 ? c.bad : c.ink),
+              ),
+            ),
+            const SizedBox(width: 10),
+            Expanded(
+              child: _Tile(
+                label: 'Sınav',
+                value: next == null ? '–' : '${daysBetween(today, parseYmd(next.date))}g',
+                sub: next == null ? 'yaklaşan yok' : next.title,
+                color: next == null ? c.muted : c.accent,
+              ),
+            ),
+          ],
         ),
-        if (!s.hasData) const _Intro(),
-        if (s.freshCount > 0)
-          Container(
-            margin: const EdgeInsets.only(bottom: 18),
-            padding: const EdgeInsets.fromLTRB(14, 10, 6, 10),
-            decoration: BoxDecoration(
-              color: c.accentSoft,
-              borderRadius: BorderRadius.circular(12),
+        const SizedBox(height: 22),
+        if (fresh.isNotEmpty)
+          Section(
+            title: 'Yeni notlar',
+            action: TextButton(
+              onPressed: s.clearFresh,
+              child: Text('Gördüm', style: T.body(context, size: 13, color: c.sl)),
             ),
-            child: Row(
-              children: [
-                Icon(Icons.fiber_new_rounded, color: c.accent),
-                const SizedBox(width: 10),
-                Expanded(
-                  child: Text('Son yenilemede ${s.freshCount} yeni ya da değişen satır var.',
-                      style: T.body(context, size: 13.5)),
-                ),
-                TextButton(onPressed: s.clearFresh, child: Text('Gördüm', style: T.body(context, size: 13, color: c.sl))),
-              ],
-            ),
+            child: HairList(children: [for (final g in fresh) _SubjectRow(g, compact: true)]),
           ),
         if (lessons.isNotEmpty)
           Section(
-            title: 'Bugün okulda',
+            title: 'Bugün',
             aside: '${lessons.length} ders',
-            child: Padding(
-              padding: const EdgeInsets.symmetric(vertical: 8),
-              child: LessonStrip(lessons),
-            ),
+            child: Padding(padding: const EdgeInsets.symmetric(vertical: 8), child: LessonStrip(lessons)),
           ),
         if (exams.isNotEmpty)
           Section(
             title: 'Yaklaşan sınavlar',
-            child: HairList(children: [for (final e in exams) ExamRow(e, today: today)]),
+            child: HairList(children: [for (final e in exams.take(5)) ExamRow(e, today: today)]),
           ),
-        if (s.grades.isNotEmpty)
-          Section(
-            title: 'Notlar',
-            aside: '${s.grades.length} ders',
-            child: HairList(children: [for (final g in s.grades) _GradeRow(g)]),
+        if (s.grades.isEmpty && a == null && s.timetable.isEmpty && s.years.isEmpty)
+          const _Empty('Sayfalar kaydedildi ama içinden not, devamsızlık ya da program çıkaramadım. '
+              'Ayarlar → Ham veriyi kopyala ile Claude\'a gönder.'),
+      ],
+    );
+  }
+}
+
+class _Tile extends StatelessWidget {
+  final String label;
+  final String value;
+  final String sub;
+  final Color color;
+  const _Tile({required this.label, required this.value, required this.sub, required this.color});
+
+  @override
+  Widget build(BuildContext context) {
+    final c = PC.of(context);
+    return Container(
+      padding: const EdgeInsets.fromLTRB(12, 11, 12, 12),
+      decoration: BoxDecoration(
+        color: c.paper,
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: c.line),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Kicker(label),
+          const SizedBox(height: 6),
+          Text(value, style: T.mono(context, size: 22, color: color, weight: FontWeight.w600)),
+          const SizedBox(height: 2),
+          Text(sub, maxLines: 1, overflow: TextOverflow.ellipsis, style: T.body(context, size: 11.5, color: c.muted)),
+        ],
+      ),
+    );
+  }
+}
+
+// ------------------------------------------------------------ grades
+
+class _GradesTab extends StatefulWidget {
+  const _GradesTab();
+  @override
+  State<_GradesTab> createState() => _GradesTabState();
+}
+
+class _GradesTabState extends State<_GradesTab> {
+  bool _byAvg = false;
+
+  @override
+  Widget build(BuildContext context) {
+    final s = context.watch<SchoolStore>();
+    final c = PC.of(context);
+    final list = [...s.grades];
+    if (_byAvg) list.sort((a, b) => (b.average ?? -1).compareTo(a.average ?? -1));
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Section(
+          title: 'Bu dönem',
+          aside: '${list.length} ders',
+          action: TextButton(
+            onPressed: () => setState(() => _byAvg = !_byAvg),
+            child: Text(_byAvg ? 'Ortalamaya göre' : 'Sırayla', style: T.body(context, size: 13, color: c.sl)),
           ),
-        if (s.absence != null) _AbsenceSection(s),
+          child: list.isEmpty
+              ? const _Empty('Not sayfası henüz okunmadı.')
+              : HairList(children: [for (final g in list) _SubjectRow(g)]),
+        ),
         if (s.years.isNotEmpty)
           Section(
             title: 'Geçmiş yıllar',
@@ -94,127 +522,230 @@ class SchoolScreen extends StatelessWidget {
             child: HairList(children: [
               for (final y in s.years.reversed)
                 Padding(
-                  padding: const EdgeInsets.symmetric(vertical: 8),
+                  padding: const EdgeInsets.symmetric(vertical: 9),
                   child: Row(
                     children: [
-                      Expanded(child: Text(y.grade, style: T.body(context))),
-                      Text(y.year, style: T.mono(context, size: 12, color: c.muted)),
-                      const SizedBox(width: 14),
+                      SizedBox(width: 92, child: Text(y.grade, style: T.body(context, size: 13.5))),
+                      Expanded(child: Track(value: ((y.value - 50) / 50).clamp(0.0, 1.0), color: gradeColor(c, y.value))),
+                      const SizedBox(width: 12),
                       SizedBox(
-                        width: 56,
+                        width: 48,
                         child: Text(y.value.toStringAsFixed(2),
-                            textAlign: TextAlign.right, style: T.mono(context, size: 14, weight: FontWeight.w600)),
+                            textAlign: TextAlign.right, style: T.mono(context, size: 13, weight: FontWeight.w600)),
                       ),
                     ],
                   ),
                 ),
             ]),
           ),
-        if (s.timetable.isNotEmpty)
-          Section(
-            title: 'Ders programı',
-            child: HairList(children: [
-              for (final w in s.timetable.keys.toList()..sort())
-                Padding(
-                  padding: const EdgeInsets.symmetric(vertical: 8),
-                  child: Row(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      SizedBox(
-                        width: 44,
-                        child: Text(kDayShort[w - 1],
-                            style: T.mono(context, color: w == today.weekday ? c.accent : c.muted)),
-                      ),
-                      Expanded(
-                        child: Text(
-                          s.timetable[w]!.map((l) => l.name).join(' · '),
-                          style: T.body(context, size: 13.5, color: c.ink2),
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-            ]),
-          ),
-        if (s.hasData)
-          Section(
-            title: 'Kaydedilen sayfalar',
-            aside: '${s.pages.length}',
-            child: HairList(children: [
-              for (final p in (s.pages.values.toList()..sort((a, b) => b.at.compareTo(a.at)))) _PageRow(p),
-            ]),
-          ),
-        if (s.hasData && s.grades.isEmpty && s.absence == null && s.timetable.isEmpty && s.exams.isEmpty && s.years.isEmpty)
-          Padding(
-            padding: const EdgeInsets.only(bottom: 18),
-            child: Text(
-              'Sayfalar kaydedildi ama içinden not, devamsızlık ya da ders programı ayıklayamadım. '
-              'Aşağıdan "Ham veriyi kopyala"ya bas ve Claude\'a yapıştır; ayrıştırıcıyı sayfalarına göre yazsın.',
-              style: T.body(context, size: 13, color: c.muted),
-            ),
-          ),
-        const _SchoolSettings(),
       ],
     );
   }
 }
 
-class _Intro extends StatelessWidget {
-  const _Intro();
+class _SubjectRow extends StatelessWidget {
+  final SubjectGrades g;
+  final bool compact;
+  const _SubjectRow(this.g, {this.compact = false});
 
   @override
   Widget build(BuildContext context) {
     final c = PC.of(context);
-    final s = context.watch<SchoolStore>();
-    return Container(
-      margin: const EdgeInsets.only(bottom: 22),
-      padding: const EdgeInsets.fromLTRB(20, 18, 20, 18),
-      decoration: BoxDecoration(
-        color: c.paper,
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: c.line),
-      ),
-      child: Column(
+    final avg = g.average;
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 11),
+      child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Kicker('e-Okul bağlantısı'),
-          const SizedBox(height: 8),
-          Text('Notların, devamsızlığın ve ders programın burada', style: T.display(context, size: 21)),
-          const SizedBox(height: 8),
-          Text(
-            'e-Okul uygulamanın içinde açılır. Sen giriş yaparsın, açtığın sayfalardaki tablolar telefona kaydedilir. '
-            'Hiçbir şey GitHub\'a ya da başka bir yere gitmez.',
-            style: T.body(context, size: 13.5, color: c.sl),
-          ),
-          const SizedBox(height: 14),
-          Wrap(
-            spacing: 10,
-            runSpacing: 10,
-            children: [
-              FilledButton(
-                style: FilledButton.styleFrom(
-                  backgroundColor: c.ink,
-                  foregroundColor: c.bg,
-                  minimumSize: const Size(0, 40),
-                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  children: [
+                    if (g.fresh)
+                      Container(
+                        width: 7,
+                        height: 7,
+                        margin: const EdgeInsets.only(right: 7),
+                        decoration: BoxDecoration(color: c.accent, shape: BoxShape.circle),
+                      ),
+                    Flexible(child: Text(_title(g.subject), style: T.body(context, weight: FontWeight.w500))),
+                  ],
                 ),
-                onPressed: () => openEOkul(context),
-                child: const Text('e-Okul\'u aç', style: TextStyle(fontWeight: FontWeight.w600)),
-              ),
-              GhostButton(
-                label: s.hasLogin ? 'Giriş bilgileri kayıtlı' : 'Giriş bilgilerini kaydet',
-                icon: s.hasLogin ? Icons.lock_rounded : Icons.lock_open_rounded,
-                onTap: () => showLoginSheet(context),
-              ),
-            ],
+                if (g.items.isNotEmpty) ...[
+                  const SizedBox(height: 7),
+                  Wrap(
+                    spacing: 6,
+                    runSpacing: 6,
+                    children: [for (final i in g.items) _ScoreChip(i)],
+                  ),
+                ] else if (!compact)
+                  Padding(
+                    padding: const EdgeInsets.only(top: 3),
+                    child: Text('Henüz not girilmedi', style: T.body(context, size: 12.5, color: c.muted)),
+                  ),
+              ],
+            ),
           ),
+          const SizedBox(width: 12),
+          Text(avg == null ? '–' : fmtNum(avg),
+              style: T.mono(context, size: 18, color: gradeColor(c, avg), weight: FontWeight.w600)),
+        ],
+      ),
+    );
+  }
+
+  /// "MATEMATİK" → "Matematik"; leaves mixed-case names alone.
+  static String _title(String s) {
+    if (s != trUpper(s)) return s;
+    return s
+        .split(' ')
+        .map((w) => w.isEmpty ? w : w[0] + w.substring(1).replaceAll('I', 'ı').replaceAll('İ', 'i').toLowerCase())
+        .join(' ');
+  }
+}
+
+class _ScoreChip extends StatelessWidget {
+  final GradeItem item;
+  const _ScoreChip(this.item);
+
+  static const _names = {'S': 'Sınav', 'P': 'Perf', 'U': 'Uyg', 'Pr': 'Proje', 'Ortak': 'Ortak'};
+
+  @override
+  Widget build(BuildContext context) {
+    final c = PC.of(context);
+    final m = RegExp(r'^([A-Za-z]+?)(\d*)$').firstMatch(item.label);
+    final kind = m == null ? item.label : (_names[m.group(1)] ?? m.group(1)!);
+    final n = m?.group(2) ?? '';
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+      decoration: BoxDecoration(
+        color: c.surface2,
+        borderRadius: BorderRadius.circular(7),
+      ),
+      child: Text.rich(TextSpan(children: [
+        TextSpan(text: '$kind${n.isEmpty ? '' : ' $n'}  ', style: T.body(context, size: 11.5, color: c.muted)),
+        TextSpan(
+            text: fmtNum(item.value),
+            style: T.mono(context, size: 12.5, color: gradeColor(c, item.value), weight: FontWeight.w600)),
+      ])),
+    );
+  }
+}
+
+// ------------------------------------------------------------ absence
+
+class _AbsenceTab extends StatelessWidget {
+  const _AbsenceTab();
+
+  @override
+  Widget build(BuildContext context) {
+    final s = context.watch<SchoolStore>();
+    final c = PC.of(context);
+    final a = s.absence;
+    if (a == null) {
+      return const _Empty('Devamsızlık sayfası henüz okunmadı. Bir sonraki yenilemede menüden bulunup okunacak.');
+    }
+    Widget row(String label, double value, int limit) {
+      final ratio = limit == 0 ? 0.0 : value / limit;
+      final col = ratio >= 0.8 ? c.bad : (ratio >= 0.5 ? c.warn : c.ok);
+      final left = limit - value;
+      return Padding(
+        padding: const EdgeInsets.symmetric(vertical: 12),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.end,
+              children: [
+                Expanded(child: Text(label, style: T.body(context))),
+                Text(fmtNum(value), style: T.mono(context, size: 20, color: col, weight: FontWeight.w600)),
+                Text(' / $limit gün', style: T.mono(context, size: 12, color: c.muted)),
+              ],
+            ),
+            const SizedBox(height: 8),
+            Track(value: ratio.clamp(0.0, 1.0), color: col),
+            const SizedBox(height: 6),
+            Text(left > 0 ? 'Sınıra ${fmtNum(left)} gün var' : 'Sınır doldu',
+                style: T.body(context, size: 12.5, color: left > 2 ? c.muted : c.bad)),
+          ],
+        ),
+      );
+    }
+
+    return Section(
+      title: 'Devamsızlık',
+      aside: 'özürlü ${fmtNum(a.excused)} gün',
+      child: HairList(children: [
+        row('Özürsüz', a.unexcused, s.limitUnexcused),
+        row('Toplam', a.total, s.limitTotal),
+      ]),
+    );
+  }
+}
+
+// ------------------------------------------------------------ timetable
+
+class _TimetableTab extends StatelessWidget {
+  const _TimetableTab();
+
+  @override
+  Widget build(BuildContext context) {
+    final s = context.watch<SchoolStore>();
+    final c = PC.of(context);
+    final tt = s.timetable;
+    if (tt.isEmpty) {
+      return const _Empty('Ders programı sayfası henüz okunmadı. Bir sonraki yenilemede menüden bulunup okunacak.');
+    }
+    final days = tt.keys.toList()..sort();
+    final rows = tt.values.fold<int>(0, (m, l) => l.length > m ? l.length : m);
+    final today = DateTime.now().weekday;
+    return SingleChildScrollView(
+      scrollDirection: Axis.horizontal,
+      child: Table(
+        defaultColumnWidth: const FixedColumnWidth(96),
+        columnWidths: const {0: FixedColumnWidth(28)},
+        children: [
+          TableRow(children: [
+            const SizedBox(),
+            for (final d in days)
+              Padding(
+                padding: const EdgeInsets.fromLTRB(6, 0, 6, 8),
+                child: Text(kDayShort[d - 1],
+                    style: T.mono(context, color: d == today ? c.accent : c.muted, weight: FontWeight.w600)),
+              ),
+          ]),
+          for (var r = 0; r < rows; r++)
+            TableRow(children: [
+              Padding(
+                padding: const EdgeInsets.only(top: 9),
+                child: Text('${r + 1}', style: T.mono(context, size: 11, color: c.muted)),
+              ),
+              for (final d in days)
+                Container(
+                  margin: const EdgeInsets.all(2),
+                  padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 7),
+                  decoration: BoxDecoration(
+                    color: d == today ? c.accentSoft : c.surface2,
+                    borderRadius: BorderRadius.circular(7),
+                  ),
+                  child: Text(
+                    r < tt[d]!.length ? tt[d]![r].name : '',
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    style: T.body(context, size: 12),
+                  ),
+                ),
+            ]),
         ],
       ),
     );
   }
 }
 
-/// Today's lessons as a row of small numbered chips.
+// ------------------------------------------------------------ shared rows
+
 class LessonStrip extends StatelessWidget {
   final List<Lesson> lessons;
   const LessonStrip(this.lessons, {super.key});
@@ -271,355 +802,3 @@ class ExamRow extends StatelessWidget {
   }
 }
 
-class _GradeRow extends StatelessWidget {
-  final SubjectGrades g;
-  const _GradeRow(this.g);
-
-  @override
-  Widget build(BuildContext context) {
-    final c = PC.of(context);
-    final avg = g.average;
-    final col = avg == null ? c.muted : (avg >= 85 ? c.ok : (avg < 50 ? c.bad : c.ink));
-    return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 9),
-      child: Row(
-        children: [
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Row(
-                  children: [
-                    if (g.fresh)
-                      Container(
-                        width: 7,
-                        height: 7,
-                        margin: const EdgeInsets.only(right: 6),
-                        decoration: BoxDecoration(color: c.accent, shape: BoxShape.circle),
-                      ),
-                    Flexible(child: Text(g.subject, style: T.body(context, weight: FontWeight.w500))),
-                  ],
-                ),
-                if (g.items.isNotEmpty)
-                  Text(
-                    g.items.map((i) => '${_short(i.label)} ${fmtNum(i.value)}').join('  ·  '),
-                    style: T.mono(context, size: 11.5, color: c.muted),
-                  ),
-              ],
-            ),
-          ),
-          const SizedBox(width: 12),
-          Text(avg == null ? '–' : fmtNum(avg), style: T.mono(context, size: 17, color: col, weight: FontWeight.w600)),
-        ],
-      ),
-    );
-  }
-
-  static String _short(String label) {
-    final n = norm(label);
-    final k = RegExp(r'\d').firstMatch(label)?.group(0) ?? '';
-    if (n.contains('yazili') || n.contains('sinav')) return 'Y$k';
-    if (n.contains('sozlu')) return 'S$k';
-    if (n.contains('perf')) return 'P$k';
-    if (n.contains('proje')) return 'Pr$k';
-    return label.length > 8 ? label.substring(0, 8) : label;
-  }
-}
-
-class _AbsenceSection extends StatelessWidget {
-  final SchoolStore s;
-  const _AbsenceSection(this.s);
-
-  @override
-  Widget build(BuildContext context) {
-    final c = PC.of(context);
-    final a = s.absence!;
-    Widget row(String label, double value, int limit) {
-      final ratio = limit == 0 ? 0.0 : value / limit;
-      final col = ratio >= 0.8 ? c.bad : (ratio >= 0.5 ? c.warn : c.ok);
-      return Padding(
-        padding: const EdgeInsets.symmetric(vertical: 10),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Row(
-              children: [
-                Expanded(child: Text(label, style: T.body(context))),
-                Text('${fmtNum(value)} / $limit gün', style: T.mono(context, size: 12.5, color: col)),
-              ],
-            ),
-            const SizedBox(height: 8),
-            Track(value: ratio, color: col),
-          ],
-        ),
-      );
-    }
-
-    final left = s.limitUnexcused - a.unexcused;
-    return Section(
-      title: 'Devamsızlık',
-      aside: left <= 2 ? 'sınıra ${fmtNum(left < 0 ? 0 : left)} gün' : null,
-      child: HairList(children: [
-        row('Özürsüz', a.unexcused, s.limitUnexcused),
-        row('Toplam (özürlü + özürsüz)', a.total, s.limitTotal),
-      ]),
-    );
-  }
-}
-
-class _PageRow extends StatelessWidget {
-  final SPage p;
-  const _PageRow(this.p);
-
-  @override
-  Widget build(BuildContext context) {
-    final c = PC.of(context);
-    final rows = p.tables.fold<int>(0, (n, t) => n + t.rows.length);
-    return InkWell(
-      onTap: () => _showPage(context, p),
-      child: Padding(
-        padding: const EdgeInsets.symmetric(vertical: 10),
-        child: Row(
-          children: [
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(p.title, style: T.body(context, weight: FontWeight.w500)),
-                  Text('${p.tables.length} tablo · $rows satır · ${agoLabel(p.at)}'
-                      '${p.fresh.isNotEmpty ? ' · ${p.fresh.length} yeni' : ''}',
-                      style: T.body(context, size: 12.5, color: p.fresh.isNotEmpty ? c.accent : c.muted)),
-                ],
-              ),
-            ),
-            Icon(Icons.chevron_right_rounded, color: c.muted),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-Future<void> _sheet(BuildContext context, Widget Function(BuildContext) builder) => showModalBottomSheet<void>(
-      context: context,
-      isScrollControlled: true,
-      showDragHandle: true,
-      builder: (ctx) => Padding(
-        padding: EdgeInsets.fromLTRB(20, 0, 20, MediaQuery.of(ctx).viewInsets.bottom + 24),
-        child: builder(ctx),
-      ),
-    );
-
-/// The raw tables of one saved page.
-Future<void> _showPage(BuildContext context, SPage p) => _sheet(context, (ctx) {
-      final c = PC.of(ctx);
-      return ConstrainedBox(
-        constraints: BoxConstraints(maxHeight: MediaQuery.of(ctx).size.height * 0.8),
-        child: SingleChildScrollView(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Kicker(agoLabel(p.at)),
-              const SizedBox(height: 6),
-              Text(p.title, style: T.display(ctx, size: 22)),
-              const SizedBox(height: 12),
-              for (final t in p.tables) ...[
-                if (t.caption.isNotEmpty)
-                  Padding(
-                    padding: const EdgeInsets.only(bottom: 6),
-                    child: Text(t.caption, style: T.body(ctx, size: 13, weight: FontWeight.w600)),
-                  ),
-                SingleChildScrollView(
-                  scrollDirection: Axis.horizontal,
-                  child: Table(
-                    defaultColumnWidth: const IntrinsicColumnWidth(),
-                    border: TableBorder.all(color: c.line),
-                    children: [
-                      for (var i = 0; i < t.rows.length; i++)
-                        TableRow(
-                          decoration: BoxDecoration(
-                            color: i == 0
-                                ? c.surface2
-                                : (p.fresh.contains(rowSig(t.rows[i])) ? c.accentSoft : null),
-                          ),
-                          children: [
-                            for (var k = 0; k < _width(t); k++)
-                              Padding(
-                                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
-                                child: ConstrainedBox(
-                                  constraints: const BoxConstraints(maxWidth: 180),
-                                  child: Text(k < t.rows[i].length ? t.rows[i][k] : '',
-                                      style: T.body(ctx, size: 12.5, weight: i == 0 ? FontWeight.w600 : FontWeight.w400)),
-                                ),
-                              ),
-                          ],
-                        ),
-                    ],
-                  ),
-                ),
-                const SizedBox(height: 16),
-              ],
-              GhostButton(
-                label: 'Bu sayfayı sil',
-                icon: Icons.delete_outline_rounded,
-                soft: false,
-                onTap: () {
-                  ctx.read<SchoolStore>().removePage(p.key);
-                  Navigator.pop(ctx);
-                },
-              ),
-            ],
-          ),
-        ),
-      );
-    });
-
-int _width(STable t) => t.rows.fold(0, (m, r) => r.length > m ? r.length : m);
-
-Future<void> showLoginSheet(BuildContext context) {
-  final s = context.read<SchoolStore>();
-  final tc = TextEditingController(text: s.tc ?? '');
-  final no = TextEditingController(text: s.schoolNo ?? '');
-  return _sheet(context, (ctx) {
-    final c = PC.of(ctx);
-    return Column(
-      mainAxisSize: MainAxisSize.min,
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        const Kicker('e-Okul giriş bilgileri'),
-        const SizedBox(height: 12),
-        TextField(
-          controller: tc,
-          keyboardType: TextInputType.number,
-          inputFormatters: [FilteringTextInputFormatter.digitsOnly, LengthLimitingTextInputFormatter(11)],
-          decoration: fieldDeco(ctx, label: 'Öğrenci TC kimlik no'),
-        ),
-        const SizedBox(height: 10),
-        TextField(
-          controller: no,
-          keyboardType: TextInputType.number,
-          inputFormatters: [FilteringTextInputFormatter.digitsOnly, LengthLimitingTextInputFormatter(8)],
-          decoration: fieldDeco(ctx, label: 'Okul numarası'),
-        ),
-        const SizedBox(height: 10),
-        Text(
-          'Telefonun şifreli deposunda (Android Keystore) durur, yalnız meb.gov.tr giriş ekranına yazılır. '
-          'Güvenlik kodunu her seferinde sen yazarsın.',
-          style: T.body(ctx, size: 12.5, color: c.muted),
-        ),
-        const SizedBox(height: 14),
-        Row(
-          children: [
-            FilledButton(
-              style: FilledButton.styleFrom(
-                backgroundColor: c.ink,
-                foregroundColor: c.bg,
-                minimumSize: const Size(0, 40),
-                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
-              ),
-              onPressed: () async {
-                await s.setLogin(tc.text, no.text);
-                if (ctx.mounted) Navigator.pop(ctx);
-              },
-              child: const Text('Kaydet', style: TextStyle(fontWeight: FontWeight.w600)),
-            ),
-            const SizedBox(width: 10),
-            if (s.hasLogin)
-              TextButton(
-                onPressed: () async {
-                  await s.setLogin(null, null);
-                  if (ctx.mounted) Navigator.pop(ctx);
-                },
-                child: Text('Sil', style: T.body(ctx, size: 13.5, color: c.bad)),
-              ),
-          ],
-        ),
-      ],
-    );
-  });
-}
-
-class _SchoolSettings extends StatelessWidget {
-  const _SchoolSettings();
-
-  @override
-  Widget build(BuildContext context) {
-    final s = context.watch<SchoolStore>();
-    final c = PC.of(context);
-    Widget row(String title, String sub, Widget trailing, {VoidCallback? onTap}) => InkWell(
-          onTap: onTap,
-          child: Padding(
-            padding: const EdgeInsets.symmetric(vertical: 10),
-            child: Row(
-              children: [
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(title, style: T.body(context)),
-                      if (sub.isNotEmpty) Text(sub, style: T.body(context, size: 12.5, color: c.muted)),
-                    ],
-                  ),
-                ),
-                trailing,
-              ],
-            ),
-          ),
-        );
-
-    return Section(
-      title: 'e-Okul ayarları',
-      child: HairList(children: [
-        row('Giriş bilgileri', s.hasLogin ? 'Kayıtlı, giriş ekranında kendiliğinden dolar' : 'Kayıtlı değil',
-            Icon(Icons.chevron_right_rounded, color: c.muted),
-            onTap: () => showLoginSheet(context)),
-        row(
-          'Özürsüz devamsızlık sınırı',
-          'Lisede 10 gün',
-          NumField(value: s.limitUnexcused, onChanged: (v) => s.setLimits(unexcused: v)),
-        ),
-        row(
-          'Toplam devamsızlık sınırı',
-          'Lisede 30 gün',
-          NumField(value: s.limitTotal, onChanged: (v) => s.setLimits(total: v)),
-        ),
-        row(
-          'Özeti plana gönder',
-          'Ders ortalamaları, devamsızlık ve sınav tarihleri progress.json\'a yazılır; Claude planı sınavlara göre kurar. '
-              'TC, ad ve ham sayfalar gitmez.',
-          Switch(value: s.share, onChanged: s.setShare),
-        ),
-        if (s.hasData)
-          row('Ham veriyi kopyala', 'TC, okul no ve ad çıkarılmış hâli. Ayrıştırıcıyı düzeltmek için Claude\'a yapıştır.',
-              Icon(Icons.copy_rounded, size: 20, color: c.sl), onTap: () async {
-            await Clipboard.setData(ClipboardData(text: s.exportText()));
-            if (context.mounted) {
-              ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Panoya kopyalandı')));
-            }
-          }),
-        row('e-Okul oturumunu kapat', 'Uygulamadaki tarayıcının çerezlerini siler',
-            Icon(Icons.logout_rounded, size: 20, color: c.sl), onTap: () async {
-          await WebViewCookieManager().clearCookies();
-          if (context.mounted) {
-            ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Oturum kapatıldı')));
-          }
-        }),
-        if (s.hasData)
-          row('Okul verilerini sil', 'Kaydedilen bütün sayfalar silinir',
-              Icon(Icons.delete_outline_rounded, size: 20, color: c.bad), onTap: () async {
-            final ok = await showDialog<bool>(
-              context: context,
-              builder: (ctx) => AlertDialog(
-                title: Text('Okul verileri silinsin mi?', style: T.display(ctx, size: 19)),
-                actions: [
-                  TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Vazgeç')),
-                  FilledButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('Sil')),
-                ],
-              ),
-            );
-            if (ok == true) s.clearAll();
-          }),
-      ]),
-    );
-  }
-}

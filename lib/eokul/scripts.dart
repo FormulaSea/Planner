@@ -147,3 +147,66 @@ String autofillScript(String tc, String schoolNo) => '''
   Planner.postMessage(JSON.stringify({type: 'autofill', filled: filled, code: !!code}));
 })(${jsonEncode(tc)}, ${jsonEncode(schoolNo)});
 ''';
+
+/// On e-Devlet's "Öğrenci Bilgi Sistemi" page: is this a login screen, and
+/// which students have a "Veli Bilgilendirme Sistemine Bağlan" button?
+const probeScript = r'''
+(function () {
+  function txt(el) { return ((el && (el.innerText || el.textContent || el.value)) || '').replace(/\s+/g, ' ').trim(); }
+  var students = [];
+  var rows = document.querySelectorAll('table tr');
+  for (var i = 0; i < rows.length; i++) {
+    var cells = rows[i].querySelectorAll('td');
+    if (cells.length < 2) continue;
+    var btn = rows[i].querySelector('a,button,input[type=submit],input[type=button]');
+    if (!btn) continue;
+    var t = txt(btn).toLowerCase();
+    if (t.indexOf('bağlan') < 0 && t.indexOf('baglan') < 0 && t.indexOf('veli') < 0) continue;
+    students.push({name: txt(cells[0]), no: txt(cells[1]), row: i});
+  }
+  var login = students.length === 0 && (
+    /giris\.turkiye\.gov\.tr|\/giris|login/i.test(location.href) ||
+    !!document.querySelector('input[type=password]') ||
+    !!document.querySelector('a[href*="giris"],form[action*="giris"]') && !document.querySelector('a[href*="cikis"]'));
+  Planner.postMessage(JSON.stringify({type: 'probe', url: location.href, login: login, students: students}));
+})();
+''';
+
+/// Presses the "Bağlan" button in the row of the student with this school number.
+String clickStudentScript(String no) => '''
+(function (no) {
+  function txt(el) { return ((el && (el.innerText || el.textContent || el.value)) || '').replace(/\\s+/g, ' ').trim(); }
+  var rows = document.querySelectorAll('table tr');
+  for (var i = 0; i < rows.length; i++) {
+    var cells = rows[i].querySelectorAll('td');
+    if (cells.length < 2 || txt(cells[1]) !== no) continue;
+    var btn = rows[i].querySelector('a,button,input[type=submit],input[type=button]');
+    if (btn) {
+      Planner.postMessage(JSON.stringify({type: 'clicked', ok: true}));
+      btn.click();
+      return;
+    }
+  }
+  Planner.postMessage(JSON.stringify({type: 'clicked', ok: false}));
+})(${jsonEncode(no)});
+''';
+
+/// Links in the e-Okul VBS menu (same site, .aspx pages), also inside frames.
+const menuScript = r'''
+(function () {
+  var out = [], seen = {};
+  function scan(d) {
+    var as = d.querySelectorAll('a[href]');
+    for (var i = 0; i < as.length; i++) {
+      var h = as[i].href || '';
+      if (!/\.aspx/i.test(h) || !/meb\.gov\.tr/i.test(h) || seen[h]) continue;
+      seen[h] = 1;
+      out.push({text: (as[i].innerText || as[i].title || '').replace(/\s+/g, ' ').trim().slice(0, 60), href: h});
+    }
+  }
+  scan(document);
+  var fr = document.querySelectorAll('iframe,frame');
+  for (var i = 0; i < fr.length; i++) { try { if (fr[i].contentDocument) scan(fr[i].contentDocument); } catch (e) {} }
+  Planner.postMessage(JSON.stringify({type: 'menu', url: location.href, links: out}));
+})();
+''';

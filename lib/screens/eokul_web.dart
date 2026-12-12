@@ -30,6 +30,9 @@ class _EOkulWebScreenState extends State<EOkulWebScreen> {
   Timer? _toastTimer;
   bool _hint = true;
 
+  /// e-Devlet's student list is showing: the login is done.
+  bool _loggedIn = false;
+
   @override
   void initState() {
     super.initState();
@@ -70,7 +73,14 @@ class _EOkulWebScreenState extends State<EOkulWebScreen> {
     if (!mounted) return;
     setState(() => _loading = false);
     final url = Uri.tryParse(await _web.currentUrl() ?? '');
-    if (url == null || !isMebHost(url.host)) return;
+    if (url == null) return;
+    if (url.host.endsWith('turkiye.gov.tr') && url.path.contains('ogrenci-bilgi-sistemi')) {
+      try {
+        await _web.runJavaScript(probeScript);
+      } catch (_) {}
+      return;
+    }
+    if (!isMebHost(url.host)) return;
     try {
       if (_store.hasLogin) {
         await _web.runJavaScript(autofillScript(_store.tc ?? '', _store.schoolNo ?? ''));
@@ -105,6 +115,9 @@ class _EOkulWebScreenState extends State<EOkulWebScreen> {
           _show('Kaydedildi: ${page.title}$fresh');
           setState(() {});
         }
+      case 'probe':
+        final has = (j['students'] as List? ?? const []).isNotEmpty;
+        if (has != _loggedIn) setState(() => _loggedIn = has);
       case 'autofill':
         final n = (j['filled'] as num?)?.toInt() ?? 0;
         if (n > 0) _show('Bilgiler dolduruldu, güvenlik kodunu yaz');
@@ -194,9 +207,11 @@ class _EOkulWebScreenState extends State<EOkulWebScreen> {
                     children: [
                       Expanded(
                         child: Text(
-                          _store.hasLogin
-                              ? 'Giriş yap (yalnız güvenlik kodu), sonra Not, Devamsızlık, Ders programı ve Sınav sayfalarını birer kez aç.'
-                              : 'Giriş yap, sonra Not, Devamsızlık, Ders programı ve Sınav sayfalarını birer kez aç. TC ve okul no\'yu Okul → Giriş bilgileri\'ne kaydedersen kendiliğinden dolar.',
+                          _store.method == 'edevlet'
+                              ? 'e-Devlet\'e bir kez giriş yap. Öğrenci listesi görününce "Verileri çek"e bas; gerisini Planner kendisi yapar ve oturum açık kalır.'
+                              : (_store.hasLogin
+                                  ? 'Giriş yap (yalnız güvenlik kodu), sonra Not, Devamsızlık, Ders programı sayfalarını birer kez aç.'
+                                  : 'Giriş yap, sonra Not, Devamsızlık, Ders programı sayfalarını birer kez aç.'),
                           style: T.body(context, size: 12.5, color: c.ink2),
                         ),
                       ),
@@ -225,6 +240,29 @@ class _EOkulWebScreenState extends State<EOkulWebScreen> {
                   ],
                 ),
               ),
+              if (_loggedIn)
+                Container(
+                  padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
+                  color: c.okSoft,
+                  child: Row(
+                    children: [
+                      Icon(Icons.check_circle_rounded, color: c.ok),
+                      const SizedBox(width: 10),
+                      Expanded(child: Text('Giriş tamam', style: T.body(context, weight: FontWeight.w600))),
+                      FilledButton(
+                        style: FilledButton.styleFrom(
+                          backgroundColor: c.ink,
+                          foregroundColor: c.bg,
+                          minimumSize: const Size(0, 38),
+                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+                        ),
+                        onPressed: () => Navigator.of(context).pop(true),
+                        child: const Text('Verileri çek', style: TextStyle(fontWeight: FontWeight.w600)),
+                      ),
+                    ],
+                  ),
+                )
+              else
               Container(
                 padding: const EdgeInsets.fromLTRB(16, 10, 16, 10),
                 decoration: BoxDecoration(color: c.bg, border: Border(top: BorderSide(color: c.line))),
