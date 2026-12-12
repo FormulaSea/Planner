@@ -1,0 +1,83 @@
+12-12 23:27:20.063  1058  1058 D CarrierSvcBindHelper: onPackageModified: com.formulasea.planner
+12-12 23:27:20.312  1058  1301 D ImsResolver: maybeAddedImsService, packageName: com.formulasea.planner
+12-12 23:27:20.346   846   891 V WindowManagerShell: Transition requested: android.os.BinderProxy@e14dbbf TransitionRequestInfo { type = OPEN, triggerTask = TaskInfo{userId=0 taskId=8 displayId=0 isRunning=true baseIntent=Intent { flg=0x10000000 cmp=com.formulasea.planner/.MainActivity } baseActivity=ComponentInfo{com.formulasea.planner/com.formulasea.planner.MainActivity} topActivity=ComponentInfo{com.formulasea.planner/com.formulasea.planner.MainActivity} origActivity=null realActivity=ComponentInfo{com.formulasea.planner/com.formulasea.planner.MainActivity} numActivities=1 lastActiveTime=74233 supportsMultiWindow=true resizeMode=1 isResizeable=true minWidth=-1 minHeight=-1 defaultMinSize=220 token=WCT{android.window.IWindowContainerToken$Stub$Proxy@e8ff28c} topActivityType=1 pictureInPictureParams=null shouldDockBigOverlays=false launchIntoPipHostTaskId=-1 lastParentTaskIdBeforePip=-1 displayCutoutSafeInsets=null topActivityInfo=ActivityInfo{3791dd5 com.formulasea.planner.MainActivity} launchCookies=[] positionInParent=Point(0, 0) parentTaskId=-1 isFocused=false isVisible=false isVisibleRequested=false isSleeping=false topActivityInSizeCompat=false topActivityEligibleForLetterboxEducation= false topActivityLetterboxed= false isFromDoubleTap= false topActivityLetterboxVerticalPosition= -1 topActivityLetterboxHorizontalPosition= -1 topActivityLetterboxWidth=-1 topActivityLetterboxHeight=-1 locusId=null displayAreaFeatureId=1 cameraCompatControlState=hidden}, remoteTransition = null, displayChange = null }
+12-12 23:27:20.346   526  1748 I ActivityTaskManager: START u0 {flg=0x10000000 cmp=com.formulasea.planner/.MainActivity} with LAUNCH_SINGLE_TOP from uid 2000 (BAL_ALLOW_PERMISSION) result code=0
+12-12 23:27:20.418   526  2322 D CoreBackPreview: Window{ec7aaeb u0 Splash Screen com.formulasea.planner}: Setting back callback OnBackInvokedCallbackInfo{mCallback=android.window.IOnBackInvokedCallback$Stub$Proxy@739406, mPriority=0, mIsAnimationCallback=false}
+12-12 23:27:20.543   526   550 V WindowManager: Sent Transition #6 createdAt=12-12 23:27:20.302 via request=TransitionRequestInfo { type = OPEN, triggerTask = TaskInfo{userId=0 taskId=8 displayId=0 isRunning=true baseIntent=Intent { flg=0x10000000 cmp=com.formulasea.planner/.MainActivity } baseActivity=ComponentInfo{com.formulasea.planner/com.formulasea.planner.MainActivity} topActivity=ComponentInfo{com.formulasea.planner/com.formulasea.planner.MainActivity} origActivity=null realActivity=ComponentInfo{com.formulasea.planner/com.formulasea.planner.MainActivity} numActivities=1 lastActiveTime=74233 supportsMultiWindow=true resizeMode=1 isResizeable=true minWidth=-1 minHeight=-1 defaultMinSize=220 token=WCT{RemoteToken{9034ec0 Task{f0bb118 #8 type=standard I=com.formulasea.planner/.MainActivity}}} topActivityType=1 pictureInPictureParams=null shouldDockBigOverlays=false launchIntoPipHostTaskId=-1 lastParentTaskIdBeforePip=-1 displayCutoutSafeInsets=null topActivityInfo=ActivityInfo{e737f9 com.formulasea.planner.MainActivity} launchCookies=[] positionInParent=Point(0, 0) parentTaskId=-1 isFocused=false isVisible=false isVisibleRequested=false isSleeping=false topActivityInSizeCompat=false topActivityEligibleForLetterboxEducation= false topActivityLetterboxed= false isFromDoubleTap= false topActivityLetterboxVerticalPosition= -1 topActivityLetterboxHorizontalPosition= -1 topActivityLetterboxWidth=-1 topActivityLetterboxHeight=-1 locusId=null displayAreaFeatureId=1 cameraCompatControlState=hidden}, remoteTransition = null, displayChange = null }
+12-12 23:27:20.543   526   550 V WindowManager:     info={id=6 t=OPEN f=0x0 trk=0 r=[0@Point(0, 0)] c=[{WCT{RemoteToken{9034ec0 Task{f0bb118 #8 type=standard I=com.formulasea.planner/.MainActivity}}} m=OPEN f=NONE leash=Surface(name=Task=8)/@0xc01f251 sb=Rect(0, 0 - 320, 640) eb=Rect(0, 0 - 320, 640) d=0},{WCT{RemoteToken{916e33e Task{31990e7 #1 type=home}}} m=TO_BACK f=SHOW_WALLPAPER leash=Surface(name=Task=1)/@0x9bfaf4a sb=Rect(0, 0 - 320, 640) eb=Rect(0, 0 - 320, 640) d=0}]}
+12-12 23:27:20.684  3374  3374 I mulasea.planner: Using CollectorTypeCC GC.
+12-12 23:27:20.685  3374  3374 W mulasea.planner: Unexpected CPU variant for x86: x86_64.
+12-12 23:27:20.685  3374  3374 W mulasea.planner: Known variants: atom, sandybridge, silvermont, goldmont, goldmont-plus, tremont, kabylake, default
+12-12 23:27:20.717  3374  3374 E mulasea.planner: Not starting debugger since process cannot load the jdwp agent.
+12-12 23:27:20.747   526   563 I ActivityManager: Start proc 3374:com.formulasea.planner/u0a192 for next-top-activity {com.formulasea.planner/com.formulasea.planner.MainActivity}
+12-12 23:27:21.000  3374  3374 D nativeloader: Configuring clns-6 for other apk /data/app/~~v1RTOCoSlywxIpYybGmuEQ==/com.formulasea.planner-7B4KiKwmQHjiLeygHD4Aig==/base.apk. target_sdk_version=36, uses_libraries=, library_path=/data/app/~~v1RTOCoSlywxIpYybGmuEQ==/com.formulasea.planner-7B4KiKwmQHjiLeygHD4Aig==/lib/x86_64:/data/app/~~v1RTOCoSlywxIpYybGmuEQ==/com.formulasea.planner-7B4KiKwmQHjiLeygHD4Aig==/base.apk!/lib/x86_64, permitted_path=/data:/mnt/expand:/data/user/0/com.formulasea.planner
+12-12 23:27:21.070  3374  3374 V GraphicsEnvironment: ANGLE GameManagerService for com.formulasea.planner: false
+12-12 23:27:21.070  3374  3374 V GraphicsEnvironment: com.formulasea.planner is not listed in per-application setting
+12-12 23:27:21.804  3374  3374 W mulasea.planner: type=1400 audit(0.0:15): avc:  denied  { read } for  name="max_map_count" dev="proc" ino=57139 scontext=u:r:untrusted_app:s0:c192,c256,c512,c768 tcontext=u:object_r:proc_max_map_count:s0 tclass=file permissive=0 app=com.formulasea.planner
+12-12 23:27:22.448  3374  3428 I flutter : [IMPORTANT:flutter/shell/platform/android/android_context_gl_impeller.cc(105)] Using the Impeller rendering backend (OpenGLES).
+12-12 23:27:22.538  1503  3022 W libc    : Access denied finding property "ro.hardware.chipname"
+12-12 23:27:22.840   526   561 D AppWidgetServiceImpl: Provider info from ComponentInfo{com.formulasea.planner/com.formulasea.planner.TodayWidget} won't be persisted.
+12-12 23:27:22.840   526   561 D AppWidgetServiceImpl: Provider info from ComponentInfo{com.formulasea.planner/com.formulasea.planner.CountdownWidget} won't be persisted.
+12-12 23:27:22.840   526   561 D AppWidgetServiceImpl: Provider info from ComponentInfo{com.formulasea.planner/com.formulasea.planner.TytWidget} won't be persisted.
+12-12 23:27:22.841   526   561 D AppWidgetServiceImpl: Provider info from ComponentInfo{com.formulasea.planner/com.formulasea.planner.WeekWidget} won't be persisted.
+12-12 23:27:22.841   526   561 D AppWidgetServiceImpl: Provider info from ComponentInfo{com.formulasea.planner/com.formulasea.planner.NextWidget} won't be persisted.
+12-12 23:27:23.147   526  2460 D CoreBackPreview: Window{1ac9fa0 u0 com.formulasea.planner/com.formulasea.planner.MainActivity}: Setting back callback OnBackInvokedCallbackInfo{mCallback=android.window.IOnBackInvokedCallback$Stub$Proxy@9930639, mPriority=0, mIsAnimationCallback=false}
+12-12 23:27:23.148   526   561 D AppWidgetServiceImpl: Provider info from ComponentInfo{com.formulasea.planner/com.formulasea.planner.TodayWidget} won't be persisted.
+12-12 23:27:23.148   526   561 D AppWidgetServiceImpl: Provider info from ComponentInfo{com.formulasea.planner/com.formulasea.planner.CountdownWidget} won't be persisted.
+12-12 23:27:23.148   526   561 D AppWidgetServiceImpl: Provider info from ComponentInfo{com.formulasea.planner/com.formulasea.planner.TytWidget} won't be persisted.
+12-12 23:27:23.148   526   561 D AppWidgetServiceImpl: Provider info from ComponentInfo{com.formulasea.planner/com.formulasea.planner.WeekWidget} won't be persisted.
+12-12 23:27:23.148   526   561 D AppWidgetServiceImpl: Provider info from ComponentInfo{com.formulasea.planner/com.formulasea.planner.NextWidget} won't be persisted.
+12-12 23:27:24.859  1058  1058 D CarrierSvcBindHelper: onPackageModified: com.formulasea.planner
+12-12 23:27:24.908  1058  1301 D ImsResolver: maybeAddedImsService, packageName: com.formulasea.planner
+12-12 23:27:25.510   526  1761 W InputManager-JNI: Input channel object 'ec7aaeb Splash Screen com.formulasea.planner (client)' was disposed without first being removed with the input manager!
+12-12 23:27:25.511   526  1717 D CoreBackPreview: Window{ec7aaeb u0 Splash Screen com.formulasea.planner EXITING}: Setting back callback null
+12-12 23:27:25.829   526   550 I ActivityTaskManager: Displayed com.formulasea.planner/.MainActivity for user 0: +5s118ms
+12-12 23:27:25.830   526   550 I ActivityTaskManager: Fully drawn com.formulasea.planner/.MainActivity: +5s118ms
+12-12 23:27:26.534   526  1717 I ImeTracker: com.formulasea.planner:724def86: onRequestHide at ORIGIN_SERVER_HIDE_INPUT reason HIDE_UNSPECIFIED_WINDOW
+12-12 23:27:26.534   526  1717 I ImeTracker: com.formulasea.planner:724def86: onCancelled at PHASE_SERVER_SHOULD_HIDE
+12-12 23:27:26.723  1507  1507 I GoogleInputMethodService: GoogleInputMethodService.onStartInput():1877 onStartInput(EditorInfo{inputType=0x0(NULL) imeOptions=0x0 privateImeOptions=null actionName=UNSPECIFIED actionLabel=null actionId=0 initialSelStart=-1 initialSelEnd=-1 initialCapsMode=0x0 hintText=null label=null packageName=com.formulasea.planner fieldId=0 fieldName=null extras=null}, false)
+12-12 23:27:28.358  3374  3761 D ProfileInstaller: Installing profile for com.formulasea.planner
+12-12 23:27:30.849  3374  3384 I mulasea.planner: Background concurrent copying GC freed 106045(6194KB) AllocSpace objects, 96(3328KB) LOS objects, 49% free, 3739KB/7479KB, paused 22us,102us total 154.867ms
+12-12 23:27:33.983  3215  3237 W libc    : Access denied finding property "persist.adb.tls_server.enable"
+12-12 23:27:33.983  3215  3237 W libc    : Access denied finding property "service.adb.tls.port"
+12-12 23:27:35.785  3215  3235 W libc    : Access denied finding property "persist.adb.tls_server.enable"
+12-12 23:27:35.787  3215  3235 W libc    : Access denied finding property "service.adb.tls.port"
+12-12 23:27:35.931  1061  1093 W libc    : Access denied finding property "ro.vendor.aware_available"
+12-12 23:27:36.013  1061  1093 W libc    : Access denied finding property "ro.vendor.aware_available"
+12-12 23:27:36.078  1061  1093 W libc    : Access denied finding property "ro.vendor.aware_available"
+12-12 23:27:37.811  1061  1093 W libc    : Access denied finding property "ro.vendor.aware_available"
+12-12 23:27:37.940  1061  1093 W libc    : Access denied finding property "ro.vendor.aware_available"
+12-12 23:27:38.015  1061  1093 W libc    : Access denied finding property "ro.vendor.aware_available"
+12-12 23:27:38.042  1061  1093 W libc    : Access denied finding property "ro.vendor.aware_available"
+12-12 23:27:38.199  3215  3235 W libc    : Access denied finding property "persist.adb.tls_server.enable"
+12-12 23:27:38.199  3215  3235 W libc    : Access denied finding property "service.adb.tls.port"
+12-12 23:27:39.126  1621  1621 I AiAiEcho: AppFetcherImplV2 updateApps package:[com.formulasea.planner], userId:[0], reason:[package is added.].
+12-12 23:27:39.723  3215  3535 W libc    : Access denied finding property "persist.adb.tls_server.enable"
+12-12 23:27:39.723  3215  3535 W libc    : Access denied finding property "service.adb.tls.port"
+12-12 23:27:39.836  1621  1621 I AiAiEcho: AppFetcherImpl onPackageChanged com.formulasea.planner.
+12-12 23:27:39.840  1621  2810 I AiAiEcho: AppIndexer Package:[com.formulasea.planner] UserProfile:[0] Enabled:[true].
+12-12 23:27:39.840  1621  2810 I AiAiEcho: AppFetcherImplV2 updateApps package:[com.formulasea.planner], userId:[0], reason:[package is updated.].
+12-12 23:27:41.442  1621  1621 I AiAiEcho: AppFetcherImpl onPackageChanged com.formulasea.planner.
+12-12 23:27:41.442  1621  2878 I AiAiEcho: AppIndexer Package:[com.formulasea.planner] UserProfile:[0] Enabled:[true].
+12-12 23:27:41.442  1621  2878 I AiAiEcho: AppFetcherImplV2 updateApps package:[com.formulasea.planner], userId:[0], reason:[package is updated.].
+12-12 23:27:41.528  3215  3235 W libc    : Access denied finding property "persist.adb.tls_server.enable"
+12-12 23:27:41.545  3215  3235 W libc    : Access denied finding property "service.adb.tls.port"
+12-12 23:27:43.884  3215  3228 W libc    : Access denied finding property "persist.adb.tls_server.enable"
+12-12 23:27:43.884  3215  3228 W libc    : Access denied finding property "service.adb.tls.port"
+12-12 23:27:44.626  1503  4169 I BlockstoreStorage: Clearing Blockstore Data for package com.formulasea.planner [CONTEXT service_id=258 ]
+12-12 23:27:45.324  3215  3228 W libc    : Access denied finding property "persist.adb.tls_server.enable"
+12-12 23:27:45.347  3215  3228 W libc    : Access denied finding property "service.adb.tls.port"
+12-12 23:27:50.552  1061  1085 W libc    : Access denied finding property "ro.vendor.aware_available"
+12-12 23:27:50.612  1061  1085 W libc    : Access denied finding property "ro.vendor.aware_available"
+12-12 23:27:50.661  1061  1085 W libc    : Access denied finding property "ro.vendor.aware_available"
+12-12 23:27:52.982  3215  3235 W libc    : Access denied finding property "persist.adb.tls_server.enable"
+12-12 23:27:52.982  3215  3235 W libc    : Access denied finding property "service.adb.tls.port"
+12-12 23:27:53.829   526   550 V WindowManager:     info={id=7 t=TO_FRONT f=0x80 trk=0 r=[0@Point(0, 0)] c=[{WCT{RemoteToken{916e33e Task{31990e7 #1 type=home}}} m=TO_FRONT f=SHOW_WALLPAPER|MOVE_TO_TOP leash=Surface(name=Task=1)/@0x9bfaf4a sb=Rect(0, 0 - 320, 640) eb=Rect(0, 0 - 320, 640) d=0},{WCT{RemoteToken{9034ec0 Task{f0bb118 #8 type=standard I=com.formulasea.planner/.MainActivity}}} m=TO_BACK f=NONE leash=Surface(name=Task=8)/@0xc01f251 sb=Rect(0, 0 - 320, 640) eb=Rect(0, 0 - 320, 640) d=0},{null m=TO_FRONT f=IS_WALLPAPER leash=Surface(name=WallpaperWindowToken{47d4f5d token=android.os.Binder@9f75534})/@0xa8cc447 sb=Rect(0, 0 - 320, 640) eb=Rect(0, 0 - 320, 640) d=0}]}
+12-12 23:27:53.948  1503  4513 W libc    : Access denied finding property "ro.hardware.chipname"
+12-12 23:27:57.004  3215  3236 W libc    : Access denied finding property "persist.adb.tls_server.enable"
+12-12 23:27:57.009  3215  3236 W libc    : Access denied finding property "service.adb.tls.port"
+12-12 23:27:57.265  3215  3235 W libc    : Access denied finding property "persist.adb.tls_server.enable"
+12-12 23:27:57.265  3215  3235 W libc    : Access denied finding property "service.adb.tls.port"
+12-12 23:27:57.848  3215  3236 W libc    : Access denied finding property "persist.adb.tls_server.enable"
+12-12 23:27:57.851  3215  3236 W libc    : Access denied finding property "service.adb.tls.port"
+12-12 23:28:02.218   526   550 V WindowManager:     info={id=8 t=TO_FRONT f=0x80 trk=0 r=[0@Point(0, 0)] c=[{WCT{RemoteToken{916e33e Task{31990e7 #1 type=home}}} m=TO_FRONT f=SHOW_WALLPAPER|MOVE_TO_TOP leash=Surface(name=Task=1)/@0x9bfaf4a sb=Rect(0, 0 - 320, 640) eb=Rect(0, 0 - 320, 640) d=0},{WCT{RemoteToken{9034ec0 Task{f0bb118 #8 type=standard I=com.formulasea.planner/.MainActivity}}} m=TO_BACK f=NONE leash=Surface(name=Task=8)/@0xc01f251 sb=Rect(0, 0 - 320, 640) eb=Rect(0, 0 - 320, 640) d=0},{null m=TO_FRONT f=IS_WALLPAPER leash=Surface(name=WallpaperWindowToken{47d4f5d token=android.os.Binder@9f75534})/@0xa8cc447 sb=Rect(0, 0 - 320, 640) eb=Rect(0, 0 - 320, 640) d=0}]}
