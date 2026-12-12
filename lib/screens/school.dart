@@ -706,8 +706,7 @@ class _GradesTabState extends State<_GradesTab> {
 
 class _SubjectRow extends StatelessWidget {
   final SubjectGrades g;
-  final bool compact;
-  const _SubjectRow(this.g, {this.compact = false});
+  const _SubjectRow(this.g);
 
   @override
   Widget build(BuildContext context) {
@@ -741,7 +740,7 @@ class _SubjectRow extends StatelessWidget {
                     runSpacing: 6,
                     children: [for (final i in g.items) _ScoreChip(i)],
                   ),
-                ] else if (!compact)
+                ] else
                   Padding(
                     padding: const EdgeInsets.only(top: 3),
                     child: Text('Henüz not girilmedi', style: T.body(context, size: 12.5, color: c.muted)),
