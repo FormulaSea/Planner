@@ -7,6 +7,7 @@ import '../eokul/school_store.dart';
 import '../eokul/sync.dart';
 import '../theme.dart';
 import '../ui/common.dart';
+import '../ui/mica.dart';
 import 'eokul_web.dart';
 import 'school_settings.dart';
 
@@ -27,9 +28,29 @@ Future<void> openEOkul(BuildContext context) async {
   final store = context.read<SchoolStore>();
   final sync = context.read<SchoolSync>();
   final r = await Navigator.of(context).push<bool>(MaterialPageRoute(builder: (_) => const EOkulWebScreen()));
+  await flushCookies();
   if (store.method == 'edevlet' && (r == true || store.loginNeeded || !store.connectedOnce)) {
     sync.run();
   }
+}
+
+/// "MATEMATİK" → "Matematik"; leaves mixed-case names alone.
+String titleCase(String s) {
+  if (s != trUpper(s)) return s;
+  return s
+      .split(' ')
+      .map((w) => w.isEmpty ? w : w[0] + w.substring(1).replaceAll('I', 'ı').replaceAll('İ', 'i').toLowerCase())
+      .join(' ');
+}
+
+const _scoreNames = {'S': 'Sınav', 'P': 'Perf', 'U': 'Uyg', 'Pr': 'Proje', 'Ortak': 'Ortak'};
+
+/// "S2" → "Sınav 2", "Ortak" → "Ortak".
+String scoreName(String label) {
+  final m = RegExp(r'^([A-Za-z]+?)(\d*)$').firstMatch(label);
+  if (m == null) return label;
+  final n = m.group(2) ?? '';
+  return '${_scoreNames[m.group(1)] ?? m.group(1)!}${n.isEmpty ? '' : ' $n'}';
 }
 
 Color gradeColor(PC c, double? v) => v == null ? c.muted : (v >= 85 ? c.ok : (v < 50 ? c.bad : (v < 70 ? c.warn : c.ink)));
@@ -79,7 +100,7 @@ class _SchoolScreenState extends State<SchoolScreen> {
             _Segments(index: _tab, onTap: (i) => setState(() => _tab = i)),
             const SizedBox(height: 18),
             switch (_tab) {
-              0 => const _Overview(),
+              0 => _Overview(onSeeGrades: () => setState(() => _tab = 1)),
               1 => const _GradesTab(),
               2 => const _AbsenceTab(),
               _ => const _TimetableTab(),
@@ -252,34 +273,8 @@ class _ConnectionCard extends StatelessWidget {
       );
     }
 
-    // Quiet status line.
-    final auto = s.method == 'edevlet';
-    final when = auto ? (s.lastSyncAt ?? s.lastRefresh) : s.lastRefresh;
-    final stale = when == null || DateTime.now().difference(when) > const Duration(hours: 12);
-    return Container(
-      margin: const EdgeInsets.only(bottom: 16),
-      child: Row(
-        children: [
-          Container(
-            width: 8,
-            height: 8,
-            decoration: BoxDecoration(color: stale ? c.warn : c.ok, shape: BoxShape.circle),
-          ),
-          const SizedBox(width: 8),
-          Expanded(
-            child: Text(
-              '${auto ? 'e-Devlet bağlı' : 'Elle yenileme'} · ${agoLabel(when)}',
-              style: T.body(context, size: 13, color: c.sl),
-            ),
-          ),
-          GhostButton(
-            label: 'Yenile',
-            icon: Icons.sync_rounded,
-            onTap: () => auto && s.connectedOnce ? sync.run() : openEOkul(context),
-          ),
-        ],
-      ),
-    );
+    // Connected and quiet: the status lives in e-Okul settings.
+    return const SizedBox.shrink();
   }
 }
 
@@ -374,7 +369,8 @@ class _Empty extends StatelessWidget {
 // ------------------------------------------------------------ overview
 
 class _Overview extends StatelessWidget {
-  const _Overview();
+  final VoidCallback onSeeGrades;
+  const _Overview({required this.onSeeGrades});
 
   @override
   Widget build(BuildContext context) {
@@ -383,46 +379,71 @@ class _Overview extends StatelessWidget {
     final today = dateOnly(DateTime.now());
     final lessons = s.lessonsOn(today);
     final exams = s.upcomingExams();
-    final avgs = s.grades.map((g) => g.average).whereType<double>().toList();
-    final mean = avgs.isEmpty ? null : avgs.reduce((a, b) => a + b) / avgs.length;
-    final fresh = s.grades.where((g) => g.fresh).toList();
+    final m = s.mean;
+    final fresh = s.grades.where((g) => g.fresh && g.items.isNotEmpty).toList();
     final next = exams.isEmpty ? null : exams.first;
     final a = s.absence;
+    final graded = s.grades.where((g) => g.average != null).toList()
+      ..sort((x, y) => y.average!.compareTo(x.average!));
+    final scoreCount = s.grades.fold<int>(0, (n, g) => n + g.items.length);
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Row(
-          children: [
-            Expanded(
-              child: _Tile(
-                label: 'Ortalama',
-                value: mean == null ? '–' : mean.toStringAsFixed(1),
-                sub: mean == null ? 'not yok' : 'tahmini · ${avgs.length} ders',
-                color: gradeColor(c, mean),
+        // Hero: the weighted average, with three small figures underneath.
+        MicaCard(
+          padding: const EdgeInsets.fromLTRB(20, 18, 20, 18),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Kicker(m.weighted ? 'Dönem ortalaması · ders saatine göre' : 'Dönem ortalaması'),
+              const SizedBox(height: 4),
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.end,
+                children: [
+                  Text(
+                    m.value == null ? '–' : m.value!.toStringAsFixed(2),
+                    style: T.display(context, size: 58, color: c.ink, weight: FontWeight.w500)
+                        .copyWith(height: 1.0, letterSpacing: -1.5),
+                  ),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: Padding(
+                      padding: const EdgeInsets.only(bottom: 8),
+                      child: Text(
+                        m.value == null
+                            ? 'henüz not yok'
+                            : (m.weighted ? 'haftada ${m.hours} ders saati üzerinden' : 'ders saatleri girilmedi, düz ortalama'),
+                        style: T.body(context, size: 12.5, color: c.sl),
+                      ),
+                    ),
+                  ),
+                ],
               ),
-            ),
-            const SizedBox(width: 10),
-            Expanded(
-              child: _Tile(
-                label: 'Özürsüz',
-                value: a == null ? '–' : fmtNum(a.unexcused),
-                sub: a == null ? 'okunmadı' : '/ ${s.limitUnexcused} gün',
-                color: a == null
-                    ? c.muted
-                    : (a.unexcused / (s.limitUnexcused == 0 ? 1 : s.limitUnexcused) >= 0.8 ? c.bad : c.ink),
+              if (m.value != null) ...[
+                const SizedBox(height: 12),
+                _Gauge(value: m.value!),
+              ],
+              const SizedBox(height: 16),
+              Row(
+                children: [
+                  _HeroStat(
+                    label: 'Özürsüz',
+                    value: a == null ? '–' : fmtNum(a.unexcused),
+                    unit: a == null ? '' : '/${s.limitUnexcused}',
+                    color: a != null && a.unexcused >= s.limitUnexcused * 0.8 ? c.bad : null,
+                  ),
+                  _HeroStat(
+                    label: 'Sıradaki sınav',
+                    value: next == null ? '–' : '${daysBetween(today, parseYmd(next.date))}',
+                    unit: next == null ? '' : ' gün',
+                    color: next != null && daysBetween(today, parseYmd(next.date)) <= 3 ? c.accent : null,
+                  ),
+                  _HeroStat(label: 'Not', value: '$scoreCount', unit: ' · ${graded.length} ders'),
+                ],
               ),
-            ),
-            const SizedBox(width: 10),
-            Expanded(
-              child: _Tile(
-                label: 'Sınav',
-                value: next == null ? '–' : '${daysBetween(today, parseYmd(next.date))}g',
-                sub: next == null ? 'yaklaşan yok' : next.title,
-                color: next == null ? c.muted : c.accent,
-              ),
-            ),
-          ],
+            ],
+          ),
         ),
         const SizedBox(height: 22),
         if (fresh.isNotEmpty)
@@ -432,13 +453,60 @@ class _Overview extends StatelessWidget {
               onPressed: s.clearFresh,
               child: Text('Gördüm', style: T.body(context, size: 13, color: c.sl)),
             ),
-            child: HairList(children: [for (final g in fresh) _SubjectRow(g, compact: true)]),
+            child: SizedBox(
+              height: 92,
+              child: ListView.separated(
+                scrollDirection: Axis.horizontal,
+                padding: const EdgeInsets.only(top: 8),
+                itemCount: fresh.length,
+                separatorBuilder: (_, __) => const SizedBox(width: 10),
+                itemBuilder: (_, i) => _FreshCard(fresh[i]),
+              ),
+            ),
           ),
         if (lessons.isNotEmpty)
           Section(
             title: 'Bugün',
             aside: '${lessons.length} ders',
             child: Padding(padding: const EdgeInsets.symmetric(vertical: 8), child: LessonStrip(lessons)),
+          ),
+        if (graded.isNotEmpty)
+          Section(
+            title: 'Dersler',
+            action: TextButton(
+              onPressed: onSeeGrades,
+              child: Text('Tümü', style: T.body(context, size: 13, color: c.sl)),
+            ),
+            child: Column(children: [
+              for (final g in graded.take(6))
+                Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 6),
+                  child: Row(
+                    children: [
+                      SizedBox(
+                        width: 108,
+                        child: Text(titleCase(g.subject),
+                            maxLines: 1, overflow: TextOverflow.ellipsis, style: T.body(context, size: 13)),
+                      ),
+                      Expanded(
+                        child: Track(value: ((g.average! - 40) / 60).clamp(0.0, 1.0), color: gradeColor(c, g.average)),
+                      ),
+                      const SizedBox(width: 10),
+                      SizedBox(
+                        width: 34,
+                        child: Text(fmtNum(g.average!),
+                            textAlign: TextAlign.right,
+                            style: T.mono(context, size: 12.5, color: gradeColor(c, g.average), weight: FontWeight.w600)),
+                      ),
+                      SizedBox(
+                        width: 30,
+                        child: Text('${s.hoursOf(g.subject)}s',
+                            textAlign: TextAlign.right, style: T.mono(context, size: 10.5, color: c.muted)),
+                      ),
+                    ],
+                  ),
+                ),
+            ]),
           ),
         if (exams.isNotEmpty)
           Section(
@@ -453,31 +521,124 @@ class _Overview extends StatelessWidget {
   }
 }
 
-class _Tile extends StatelessWidget {
-  final String label;
-  final String value;
-  final String sub;
-  final Color color;
-  const _Tile({required this.label, required this.value, required this.sub, required this.color});
+/// A thin 0–100 scale with a marker, ticks at 50, 70 and 85.
+class _Gauge extends StatelessWidget {
+  final double value;
+  const _Gauge({required this.value});
 
   @override
   Widget build(BuildContext context) {
     final c = PC.of(context);
-    return Container(
-      padding: const EdgeInsets.fromLTRB(12, 11, 12, 12),
-      decoration: BoxDecoration(
-        color: c.paper,
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: c.line),
-      ),
+    return LayoutBuilder(builder: (context, box) {
+      final w = box.maxWidth;
+      double x(double v) => (v.clamp(0, 100) / 100) * w;
+      return SizedBox(
+        height: 22,
+        child: Stack(
+          clipBehavior: Clip.none,
+          children: [
+            Positioned(
+              left: 0,
+              right: 0,
+              top: 6,
+              child: Container(
+                height: 4,
+                decoration: BoxDecoration(
+                  borderRadius: BorderRadius.circular(2),
+                  gradient: LinearGradient(colors: [c.bad, c.warn, c.ink.withValues(alpha: 0.5), c.ok],
+                      stops: const [0.45, 0.6, 0.78, 0.9]),
+                ),
+              ),
+            ),
+            for (final t in const [50.0, 70.0, 85.0])
+              Positioned(
+                left: x(t) - 8,
+                top: 12,
+                child: SizedBox(
+                  width: 16,
+                  child: Text('${t.toInt()}',
+                      textAlign: TextAlign.center, style: T.mono(context, size: 9, color: c.muted)),
+                ),
+              ),
+            Positioned(
+              left: x(value) - 6,
+              top: 2,
+              child: Container(
+                width: 12,
+                height: 12,
+                decoration: BoxDecoration(
+                  color: c.bg,
+                  shape: BoxShape.circle,
+                  border: Border.all(color: c.ink, width: 2.5),
+                ),
+              ),
+            ),
+          ],
+        ),
+      );
+    });
+  }
+}
+
+class _HeroStat extends StatelessWidget {
+  final String label;
+  final String value;
+  final String unit;
+  final Color? color;
+  const _HeroStat({required this.label, required this.value, this.unit = '', this.color});
+
+  @override
+  Widget build(BuildContext context) {
+    final c = PC.of(context);
+    return Expanded(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Kicker(label),
-          const SizedBox(height: 6),
-          Text(value, style: T.mono(context, size: 22, color: color, weight: FontWeight.w600)),
+          Text(label, style: T.body(context, size: 11.5, color: c.sl)),
           const SizedBox(height: 2),
-          Text(sub, maxLines: 1, overflow: TextOverflow.ellipsis, style: T.body(context, size: 11.5, color: c.muted)),
+          Text.rich(TextSpan(children: [
+            TextSpan(text: value, style: T.mono(context, size: 19, color: color ?? c.ink, weight: FontWeight.w600)),
+            TextSpan(text: unit, style: T.mono(context, size: 11, color: c.muted)),
+          ])),
+        ],
+      ),
+    );
+  }
+}
+
+class _FreshCard extends StatelessWidget {
+  final SubjectGrades g;
+  const _FreshCard(this.g);
+
+  @override
+  Widget build(BuildContext context) {
+    final c = PC.of(context);
+    final last = g.items.last;
+    return Container(
+      width: 150,
+      padding: const EdgeInsets.fromLTRB(12, 10, 12, 10),
+      decoration: BoxDecoration(
+        color: c.paper,
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: c.accent.withValues(alpha: 0.5)),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+        children: [
+          Text(titleCase(g.subject), maxLines: 1, overflow: TextOverflow.ellipsis, style: T.body(context, size: 13)),
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.end,
+            children: [
+              Text(fmtNum(last.value),
+                  style: T.mono(context, size: 24, color: gradeColor(c, last.value), weight: FontWeight.w600)),
+              const SizedBox(width: 6),
+              Padding(
+                padding: const EdgeInsets.only(bottom: 4),
+                child: Text(scoreName(last.label), style: T.body(context, size: 11.5, color: c.muted)),
+              ),
+            ],
+          ),
         ],
       ),
     );
@@ -570,7 +731,7 @@ class _SubjectRow extends StatelessWidget {
                         margin: const EdgeInsets.only(right: 7),
                         decoration: BoxDecoration(color: c.accent, shape: BoxShape.circle),
                       ),
-                    Flexible(child: Text(_title(g.subject), style: T.body(context, weight: FontWeight.w500))),
+                    Flexible(child: Text(titleCase(g.subject), style: T.body(context, weight: FontWeight.w500))),
                   ],
                 ),
                 if (g.items.isNotEmpty) ...[
@@ -596,14 +757,6 @@ class _SubjectRow extends StatelessWidget {
     );
   }
 
-  /// "MATEMATİK" → "Matematik"; leaves mixed-case names alone.
-  static String _title(String s) {
-    if (s != trUpper(s)) return s;
-    return s
-        .split(' ')
-        .map((w) => w.isEmpty ? w : w[0] + w.substring(1).replaceAll('I', 'ı').replaceAll('İ', 'i').toLowerCase())
-        .join(' ');
-  }
 }
 
 class _ScoreChip extends StatelessWidget {
@@ -698,10 +851,19 @@ class _TimetableTab extends StatelessWidget {
     if (tt.isEmpty) {
       return const _Empty('Ders programı sayfası henüz okunmadı. Bir sonraki yenilemede menüden bulunup okunacak.');
     }
+    final manual = s.timetableIsManual;
     final days = tt.keys.toList()..sort();
     final rows = tt.values.fold<int>(0, (m, l) => l.length > m ? l.length : m);
     final today = DateTime.now().weekday;
-    return SingleChildScrollView(
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Padding(
+          padding: const EdgeInsets.only(bottom: 10),
+          child: Text(manual ? 'Claude\'un girdiği program' : 'e-Okul\'dan',
+              style: T.body(context, size: 12.5, color: c.muted)),
+        ),
+        SingleChildScrollView(
       scrollDirection: Axis.horizontal,
       child: Table(
         defaultColumnWidth: const FixedColumnWidth(96),
@@ -740,6 +902,8 @@ class _TimetableTab extends StatelessWidget {
             ]),
         ],
       ),
+    ),
+      ],
     );
   }
 }

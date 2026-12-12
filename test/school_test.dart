@@ -235,4 +235,43 @@ void main() {
     expect(rows[1][0], '[AD]');
     expect(rows[2], ['[AD]', '[NO]', 'Bağlan']);
   });
+
+  test('subjects match timetable names', () {
+    expect(subjectMatches('MATEMATİK', 'Matematik AA HL'), isTrue);
+    expect(subjectMatches('FİZİK', 'Fizik HL'), isTrue);
+    expect(subjectMatches('TÜRK DİLİ VE EDEBİYATI', 'Türkçe A'), isFalse);
+    expect(subjectMatches('KİMYA', 'Fizik'), isFalse);
+  });
+
+  test('weighted mean uses weekly hours', () {
+    final g = [
+      const SubjectGrades('Matematik', [GradeItem('S1', 100)], 100),
+      const SubjectGrades('Kimya', [GradeItem('S1', 70)], 70),
+      const SubjectGrades('Beden', [], null),
+    ];
+    final tt = timetableFromJson({
+      'days': {
+        '1': ['Matematik', 'Matematik', 'Kimya'],
+        '2': ['Matematik', '-', 'Beden'],
+      }
+    });
+    expect(weeklyHours('Matematik', tt), 3);
+    final m = weightedMean(g, (x) => weeklyHours(x.subject, tt));
+    expect(m.weighted, isTrue);
+    expect(m.hours, 4);
+    expect(m.value, closeTo((100 * 3 + 70 * 1) / 4, 1e-9));
+    final plain = weightedMean(g, (_) => 0);
+    expect(plain.weighted, isFalse);
+    expect(plain.value, 85);
+  });
+
+  test('absence from page text when there is no table', () {
+    final p = pageFromMessage({
+      ...msg('Devamsızlık', []),
+      'text': 'Öğrenci Devamsızlık Bilgileri\nÖzürsüz Devamsızlık : 2 Gün\nÖzürlü Devamsızlık : 1,5 Gün',
+    })!;
+    final a = readAbsence([p])!;
+    expect(a.unexcused, 2);
+    expect(a.excused, 1.5);
+  });
 }

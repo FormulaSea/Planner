@@ -28,6 +28,10 @@ class SPage {
   final DateTime at;
   final List<STable> tables;
 
+  /// Visible text of the page (first few thousand characters), for pages that
+  /// show figures outside tables, such as absence totals.
+  final String text;
+
   /// Row signatures that were not there the previous time this page was saved.
   final Set<String> fresh;
 
@@ -37,6 +41,7 @@ class SPage {
     required this.url,
     required this.at,
     required this.tables,
+    this.text = '',
     this.fresh = const {},
   });
 
@@ -46,6 +51,7 @@ class SPage {
         url: '${j['url'] ?? ''}',
         at: DateTime.tryParse('${j['at']}') ?? DateTime.now(),
         tables: [for (final t in (j['tables'] as List? ?? const [])) STable.fromJson(Map<String, dynamic>.from(t as Map))],
+        text: '${j['text'] ?? ''}',
         fresh: {for (final f in (j['fresh'] as List? ?? const [])) '$f'},
       );
 
@@ -55,10 +61,15 @@ class SPage {
         'url': url,
         'at': at.toIso8601String(),
         'tables': tables.map((t) => t.toJson()).toList(),
+        if (text.isNotEmpty) 'text': text,
         'fresh': fresh.toList(),
       };
 
-  Set<String> get signatures => {for (final t in tables) for (final r in t.rows) rowSig(r)};
+  Set<String> get signatures => {
+        for (final t in tables)
+          for (final r in t.rows) rowSig(r),
+        if (text.isNotEmpty) 'text:${text.hashCode}',
+      };
 }
 
 String rowSig(List<String> r) => r.join('␟');
@@ -81,7 +92,10 @@ SPage? pageFromMessage(Map<String, dynamic> m, {SPage? previous, DateTime? now})
   final tables = [
     for (final t in (m['tables'] as List? ?? const [])) STable.fromJson(Map<String, dynamic>.from(t as Map))
   ].where((t) => t.rows.length >= 2).toList();
-  if (tables.isEmpty) return null;
+  final rawText = '${m['text'] ?? ''}';
+  final keepText = norm(rawText).contains('devamsiz') || norm(rawText).contains('ozursuz');
+  if (tables.isEmpty && !keepText) return null;
+  final text = keepText ? (rawText.length > 6000 ? rawText.substring(0, 6000) : rawText) : '';
   final url = '${m['url'] ?? ''}';
   final heading = '${m['heading'] ?? ''}'.trim();
   final docTitle = '${m['title'] ?? ''}'.trim();
@@ -89,11 +103,13 @@ SPage? pageFromMessage(Map<String, dynamic> m, {SPage? previous, DateTime? now})
   final file = path.split('/').last.split('.').first.toUpperCase();
   var title = heading.isNotEmpty ? heading : (docTitle.isNotEmpty ? docTitle : 'Sayfa');
   if (_genericTitles.contains(norm(title))) title = _knownPages[file] ?? 'e-Okul sayfası ($file)';
-  final page = SPage(key: '$path|${norm(title)}', title: title, url: url, at: now ?? DateTime.now(), tables: tables);
+  final page =
+      SPage(key: '$path|${norm(title)}', title: title, url: url, at: now ?? DateTime.now(), tables: tables, text: text);
   if (previous == null) return page;
   final old = previous.signatures;
   final fresh = page.signatures.difference(old);
-  return SPage(key: page.key, title: page.title, url: page.url, at: page.at, tables: page.tables, fresh: fresh);
+  return SPage(
+      key: page.key, title: page.title, url: page.url, at: page.at, tables: page.tables, text: text, fresh: fresh);
 }
 
 // ------------------------------------------------------------------ text
@@ -253,6 +269,71 @@ List<SubjectGrades> readGrades(Iterable<SPage> pages) {
   return out.values.toList();
 }
 
+// ------------------------------------------------------------------ weights
+
+const _noise = {'hl', 'sl', 'ib', 've', 'dersi', 'a', 'b', 'i', 'ii', 'aa', 'ai', 'dili', 'edebiyati'};
+
+List<String> _words(String s) => norm(s)
+    .replaceAll(RegExp(r'[^a-z0-9 ]'), ' ')
+    .split(' ')
+    .where((w) => w.isNotEmpty && !_noise.contains(w))
+    .toList();
+
+/// Whether an e-Okul subject name and a timetable name mean the same lesson:
+/// "MATEMATİK" ~ "Matematik AA HL", "FİZİK" ~ "Physics"? (no: languages differ).
+bool subjectMatches(String a, String b) {
+  final x = _words(a), y = _words(b);
+  if (x.isEmpty || y.isEmpty) return false;
+  if (x.join(' ') == y.join(' ')) return true;
+  for (final w in x) {
+    if (w.length < 4) continue;
+    for (final v in y) {
+      if (v.length < 4) continue;
+      if (w == v || w.startsWith(v) || v.startsWith(w)) return true;
+    }
+  }
+  return false;
+}
+
+/// Weekly lesson count of [subject] in a timetable.
+int weeklyHours(String subject, Map<int, List<Lesson>> timetable) =>
+    timetable.values.expand((l) => l).where((l) => subjectMatches(subject, l.name)).length;
+
+/// Mean of subject averages weighted by weekly hours. Subjects without hours
+/// count with weight 0; with no hours at all it is the plain mean.
+({double? value, bool weighted, int hours}) weightedMean(List<SubjectGrades> grades, int Function(SubjectGrades) hoursOf) {
+  var sum = 0.0, w = 0;
+  for (final g in grades) {
+    final h = hoursOf(g);
+    if (g.average == null || h <= 0) continue;
+    sum += g.average! * h;
+    w += h;
+  }
+  if (w > 0) return (value: sum / w, weighted: true, hours: w);
+  final avgs = grades.map((g) => g.average).whereType<double>().toList();
+  return (value: avgs.isEmpty ? null : avgs.reduce((a, b) => a + b) / avgs.length, weighted: false, hours: 0);
+}
+
+/// A timetable written by Claude in data/timetable.json:
+/// {"days": {"1": ["Matematik", "Fizik", ...], ...}, "hours": {"MATEMATİK": 6}}.
+Map<int, List<Lesson>> timetableFromJson(Map<String, dynamic> j) {
+  final out = <int, List<Lesson>>{};
+  final days = j['days'];
+  if (days is Map) {
+    days.forEach((k, v) {
+      final d = int.tryParse('$k');
+      if (d == null || d < 1 || d > 7 || v is! List) return;
+      final lessons = <Lesson>[];
+      for (var i = 0; i < v.length; i++) {
+        final name = '${v[i] ?? ''}'.trim();
+        if (name.isNotEmpty && name != '-') lessons.add(Lesson('${i + 1}', name));
+      }
+      if (lessons.isNotEmpty) out[d] = lessons;
+    });
+  }
+  return out;
+}
+
 // ------------------------------------------------------------------ past years
 
 class YearAverage {
@@ -306,7 +387,26 @@ class Absence {
   double get total => excused + unexcused;
 }
 
-Absence? readAbsence(Iterable<SPage> pages) {
+Absence? readAbsence(Iterable<SPage> pages) => _absenceFromTables(pages) ?? _absenceFromText(pages);
+
+/// "Özürsüz Devamsızlık : 2 Gün", "Özürlü: 1,5" in the page text.
+Absence? _absenceFromText(Iterable<SPage> pages) {
+  double? find(String text, String word) {
+    final m = RegExp('$word[^0-9\\n]{0,40}?(\\d{1,3}(?:[.,]\\d{1,2})?)').firstMatch(text);
+    return m == null ? null : double.tryParse(m.group(1)!.replaceAll(',', '.'));
+  }
+
+  for (final p in pages) {
+    if (p.text.isEmpty) continue;
+    final t = norm(p.text);
+    final un = find(t, 'ozursuz');
+    final ex = find(t, 'ozurlu');
+    if (un != null || ex != null) return Absence(ex ?? 0, un ?? 0);
+  }
+  return null;
+}
+
+Absence? _absenceFromTables(Iterable<SPage> pages) {
   for (final p in pages) {
     final pt = norm(p.title);
     for (final t in p.tables) {
@@ -518,6 +618,7 @@ List<Map<String, dynamic>> redactedExport(Iterable<SPage> pages, {String? school
         'tables': [
           for (final t in p.tables) {'caption': clean(t.caption), 'rows': rows(t)}
         ],
+        if (p.text.isNotEmpty) 'text': clean(p.text),
       }
   ];
 }

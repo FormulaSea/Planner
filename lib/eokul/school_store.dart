@@ -41,6 +41,19 @@ class SchoolStore extends ChangeNotifier {
   /// Links found in the e-Okul VBS menu on the last refresh: {'text', 'path'}.
   List<Map<String, String>> menu = const [];
 
+  /// Timetable written by Claude (data/timetable.json); wins over e-Okul's.
+  Map<int, List<Lesson>> manualTimetable = const {};
+  String? _manualRaw;
+
+  /// Weekly hours set by hand in settings, by norm(subject).
+  Map<String, int> hourOverrides = {};
+
+  /// Weekly hours from data/timetable.json "hours", by subject name.
+  Map<String, int> _jsonHours = {};
+
+  /// What the last automatic refresh visited: {'label', 'path', 'result'}.
+  List<Map<String, String>> lastReport = const [];
+
   DateTime? lastSyncAt;
   String? lastSyncError;
   bool loginNeeded = false;
@@ -73,6 +86,13 @@ class SchoolStore extends ChangeNotifier {
           for (final m in (j['menu'] as List? ?? const []))
             {for (final e in (m as Map).entries) '${e.key}': '${e.value}'}
         ];
+        hourOverrides = {
+          for (final e in ((j['hourOverrides'] as Map?) ?? const {}).entries) '${e.key}': (e.value as num).toInt()
+        };
+        lastReport = [
+          for (final m in (j['lastReport'] as List? ?? const []))
+            {for (final e in (m as Map).entries) '${e.key}': '${e.value}'}
+        ];
         lastSyncAt = DateTime.tryParse('${j['lastSyncAt']}');
         lastSyncError = j['lastSyncError'] as String?;
         loginNeeded = j['loginNeeded'] == true;
@@ -80,6 +100,8 @@ class SchoolStore extends ChangeNotifier {
         pages.clear();
       }
     }
+    final tt = prefs.getString('schoolTimetable');
+    if (tt != null) _applyTimetable(tt);
     try {
       tc = await secure.read(key: _kTc);
       schoolNo = await secure.read(key: _kNo);
@@ -100,6 +122,8 @@ class SchoolStore extends ChangeNotifier {
         'autoSync': autoSync,
         'studentNo': studentNo,
         'menu': menu,
+        'hourOverrides': hourOverrides,
+        'lastReport': lastReport,
         'lastSyncAt': lastSyncAt?.toIso8601String(),
         'lastSyncError': lastSyncError,
         'loginNeeded': loginNeeded,
@@ -118,7 +142,9 @@ class SchoolStore extends ChangeNotifier {
 
   List<SubjectGrades> grades = const [];
   Absence? absence;
-  Map<int, List<Lesson>> timetable = const {};
+  Map<int, List<Lesson>> _parsedTimetable = const {};
+  Map<int, List<Lesson>> get timetable => manualTimetable.isNotEmpty ? manualTimetable : _parsedTimetable;
+  bool get timetableIsManual => manualTimetable.isNotEmpty;
   List<Exam> exams = const [];
   List<YearAverage> years = const [];
 
@@ -127,7 +153,7 @@ class SchoolStore extends ChangeNotifier {
     try {
       grades = readGrades(ps);
       absence = readAbsence(ps.reversed);
-      timetable = readTimetable(ps.reversed);
+      _parsedTimetable = readTimetable(ps.reversed);
       exams = readExams(ps);
       years = readYearAverages(ps.reversed);
     } catch (e) {
@@ -238,6 +264,54 @@ class SchoolStore extends ChangeNotifier {
     _changed();
   }
 
+  // ---------------------------------------------------------------- timetable + weights
+
+  void _applyTimetable(String raw) {
+    try {
+      final j = jsonDecode(raw) as Map<String, dynamic>;
+      manualTimetable = timetableFromJson(j);
+      _jsonHours = {
+        for (final e in ((j['hours'] as Map?) ?? const {}).entries)
+          if (e.value is num) '${e.key}': (e.value as num).toInt()
+      };
+      _manualRaw = raw;
+    } catch (_) {}
+  }
+
+  /// Called with the text of data/timetable.json after each plan pull.
+  void setTimetableJson(String raw) {
+    if (raw == _manualRaw) return;
+    _applyTimetable(raw);
+    _prefs?.setString('schoolTimetable', raw);
+    _changed(push: share);
+  }
+
+  /// Weekly hours of an e-Okul subject: set by hand > timetable.json "hours" > counted in the timetable.
+  int hoursOf(String subject) {
+    final o = hourOverrides[norm(subject)];
+    if (o != null) return o;
+    for (final e in _jsonHours.entries) {
+      if (norm(e.key) == norm(subject) || subjectMatches(e.key, subject)) return e.value;
+    }
+    return weeklyHours(subject, timetable);
+  }
+
+  void setHours(String subject, int? hours) {
+    if (hours == null) {
+      hourOverrides.remove(norm(subject));
+    } else {
+      hourOverrides[norm(subject)] = hours.clamp(0, 20);
+    }
+    _changed(push: share);
+  }
+
+  ({double? value, bool weighted, int hours}) get mean => weightedMean(grades, (g) => hoursOf(g.subject));
+
+  void setReport(List<Map<String, String>> r) {
+    lastReport = r;
+    _save();
+  }
+
   void setMenu(List<Map<String, String>> links) {
     menu = links;
     _save();
@@ -266,6 +340,7 @@ class SchoolStore extends ChangeNotifier {
   /// What goes to progress.json when sharing is on: no TC, no name, no raw pages.
   Map<String, dynamic> summary() => {
         'updated': lastRefresh?.toIso8601String(),
+        if (mean.value != null) 'mean': {'value': double.parse(mean.value!.toStringAsFixed(2)), 'weighted': mean.weighted},
         'averages': {for (final g in grades) g.subject: g.average == null ? null : double.parse(g.average!.toStringAsFixed(1))},
         if (absence != null)
           'absence': {'excused': absence!.excused, 'unexcused': absence!.unexcused},
@@ -276,6 +351,7 @@ class SchoolStore extends ChangeNotifier {
   String exportText() => const JsonEncoder.withIndent(' ').convert({
         'exported': DateTime.now().toIso8601String(),
         'menu': menu,
+        'lastReport': lastReport,
         'pages': redactedExport(pages.values, schoolNo: schoolNo ?? studentNo),
       });
 }

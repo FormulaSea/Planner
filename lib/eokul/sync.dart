@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:convert';
 
 import 'package:flutter/foundation.dart';
+import 'package:flutter/services.dart';
 import 'package:webview_flutter/webview_flutter.dart';
 
 import 'school_store.dart';
@@ -178,20 +179,52 @@ class SchoolSync extends ChangeNotifier {
         for (final l in links) {'text': l['text']!, 'path': Uri.tryParse(l['href']!)?.path ?? ''}
       ]);
       final targets = planTargets(here, links);
-      _set('Sayfalar okunuyor', d: 0, t: targets.length + 1);
-      await _capture();
+      final report = <Map<String, String>>[];
+      _set('Sayfalar okunuyor', d: 0, t: targets.length + 2);
+      report.add({'label': 'Giriş sayfası', 'path': here.path, 'result': await _capture()});
       done = 1;
       for (final t in targets) {
         _set(t.label, d: done);
+        String result;
         try {
           final u = await _load(t.url);
-          if (isMebHost(u.host)) await _capture();
+          result = isMebHost(u.host) ? await _capture() : 'yönlendirildi: ${u.host}';
         } on TimeoutException {
-          debugPrint('SYNC: timeout ${t.url}');
+          result = 'zaman aşımı';
         }
+        report.add({'label': t.label, 'path': t.url.path, 'result': result});
         done++;
       }
+
+      // Absence menus that work by postback have no link: click the menu text.
+      if (store.absence == null) {
+        _set('Devamsızlık aranıyor', d: done);
+        String result;
+        try {
+          await _load(here);
+          final next = _nextPage(timeout: const Duration(seconds: 12));
+          final r = await _js(clickTextScript(r'devams[ıi]z'), 'clickedText');
+          if (r['ok'] == true) {
+            try {
+              await next;
+            } on TimeoutException {
+              // A partial postback swaps content without a page load.
+            }
+            await Future<void>.delayed(const Duration(milliseconds: 900));
+            result = '"${r['text']}" tıklandı → ${await _capture()}';
+          } else {
+            next.ignore();
+            result = 'menüde bulunamadı';
+          }
+        } on TimeoutException {
+          result = 'zaman aşımı';
+        }
+        report.add({'label': 'Devamsızlık (menü tıklama)', 'path': '', 'result': result});
+      }
+      done = total;
+      store.setReport(report);
       store.syncResult(ok: true);
+      await flushCookies();
     } on _SyncError catch (e) {
       outcome = SyncPhase.error;
       error = e.message;
@@ -217,11 +250,15 @@ class SchoolSync extends ChangeNotifier {
     }
   }
 
-  Future<void> _capture() async {
+  /// Reads the page; returns a short note for the refresh report.
+  Future<String> _capture() async {
     try {
-      await _js(captureScript, 'page', timeout: const Duration(seconds: 6));
+      final m = await _js(captureScript, 'page', timeout: const Duration(seconds: 6));
+      final n = (m['tables'] as List? ?? const []).length;
+      final hasText = '${m['text'] ?? ''}'.toLowerCase().contains('devams');
+      return '$n tablo${hasText ? ', devamsızlık yazısı var' : ''}';
     } on TimeoutException {
-      // Pages without tables post nothing worth keeping; that is fine.
+      return 'okunamadı';
     }
   }
 
@@ -236,4 +273,14 @@ class SchoolSync extends ChangeNotifier {
 class _SyncError implements Exception {
   final String message;
   const _SyncError(this.message);
+}
+
+const _cookies = MethodChannel('planner/cookies');
+
+/// Writes the WebView cookies (the e-Devlet session) to disk now, so a login
+/// survives the app being closed or updated right after it.
+Future<void> flushCookies() async {
+  try {
+    await _cookies.invokeMethod<void>('flush');
+  } catch (_) {}
 }

@@ -79,14 +79,14 @@ const captureScript = r'''
       for (var i = 0; i < ds.length; i++) {
         all = all.concat(tables(ds[i]));
         if (!head) head = heading(ds[i]);
-        if (ds[i].body) body += ' ' + txt(ds[i].body).slice(0, 2000);
+        if (ds[i].body) body += '\n' + txt(ds[i].body).slice(0, 6000);
       }
       var login = !!document.querySelector('input[type=password]') ||
         !!document.querySelector('input[id*="uvenlik"],input[name*="uvenlik"],input[id*="aptcha"],input[name*="aptcha"]') ||
         /güvenlik kodu|guvenlik kodu/i.test(body) && all.length === 0;
       Planner.postMessage(JSON.stringify({
         type: 'page', url: location.href, title: document.title || '', heading: head,
-        tables: all, isLogin: login
+        tables: all, text: body.slice(0, 6000), isLogin: login
       }));
     } catch (e) {
       Planner.postMessage(JSON.stringify({type: 'error', message: String(e)}));
@@ -209,4 +209,33 @@ const menuScript = r'''
   for (var i = 0; i < fr.length; i++) { try { if (fr[i].contentDocument) scan(fr[i].contentDocument); } catch (e) {} }
   Planner.postMessage(JSON.stringify({type: 'menu', url: location.href, links: out}));
 })();
+''';
+
+/// Clicks the first visible menu item whose text matches [pattern] (a JS regex
+/// source), for menus that work with postbacks instead of links.
+String clickTextScript(String pattern) => '''
+(function (src) {
+  var re = new RegExp(src, 'i');
+  function docs() {
+    var out = [document];
+    var fr = document.querySelectorAll('iframe,frame');
+    for (var i = 0; i < fr.length; i++) { try { if (fr[i].contentDocument) out.push(fr[i].contentDocument); } catch (e) {} }
+    return out;
+  }
+  var ds = docs();
+  for (var k = 0; k < ds.length; k++) {
+    var els = ds[k].querySelectorAll('a,button,input[type=submit],input[type=button],li,span,div');
+    for (var i = 0; i < els.length; i++) {
+      var el = els[i];
+      var t = (el.innerText || el.value || '').replace(/\\s+/g, ' ').trim();
+      if (!t || t.length > 50 || !re.test(t)) continue;
+      if (el.children.length > 2) continue;
+      var target = el.closest('a,button') || el;
+      Planner.postMessage(JSON.stringify({type: 'clickedText', ok: true, text: t}));
+      target.click();
+      return;
+    }
+  }
+  Planner.postMessage(JSON.stringify({type: 'clickedText', ok: false}));
+})(${jsonEncode(pattern)});
 ''';

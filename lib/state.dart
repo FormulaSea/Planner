@@ -119,6 +119,10 @@ class AppState extends ChangeNotifier {
         plan = fresh;
         await _prefs.setString(_kPlan, f.$1);
       }
+      try {
+        final tt = await _files.read('data/timetable.json');
+        if (tt != null) school.setTimetableJson(tt.$1);
+      } catch (_) {}
       if (_prefs.getString(_kProgress) == null) {
         final pr = await _files.read('data/progress.json');
         if (pr != null) {

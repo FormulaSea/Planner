@@ -17,7 +17,7 @@ class SchoolSettingsScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final s = context.watch<SchoolStore>();
-    final sync = context.read<SchoolSync>();
+    final sync = context.watch<SchoolSync>();
     final c = PC.of(context);
     Widget row(String title, String sub, Widget? trailing, {VoidCallback? onTap, Color? color}) => InkWell(
           onTap: onTap,
@@ -74,6 +74,22 @@ class SchoolSettingsScreen extends StatelessWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
+                  _StatusSection(s: s, sync: sync),
+                  if (s.grades.isNotEmpty)
+                    Section(
+                      title: 'Haftalık ders saatleri',
+                      aside: 'ağırlıklı ortalama için',
+                      child: HairList(children: [
+                        for (final g in s.grades)
+                          row(
+                            titleCase(g.subject),
+                            s.hourOverrides.containsKey(norm(g.subject))
+                                ? 'Elle girildi'
+                                : (s.timetable.isEmpty ? 'Ders programı yok, elle gir' : 'Ders programından'),
+                            NumField(value: s.hoursOf(g.subject), onChanged: (v) => s.setHours(g.subject, v)),
+                          ),
+                      ]),
+                    ),
                   Section(
                     title: 'Bağlantı',
                     child: HairList(children: [
@@ -341,3 +357,75 @@ Future<void> showLoginSheet(BuildContext context) {
   });
 }
 
+
+class _StatusSection extends StatelessWidget {
+  final SchoolStore s;
+  final SchoolSync sync;
+  const _StatusSection({required this.s, required this.sync});
+
+  @override
+  Widget build(BuildContext context) {
+    final c = PC.of(context);
+    final auto = s.method == 'edevlet';
+    final when = auto ? (s.lastSyncAt ?? s.lastRefresh) : s.lastRefresh;
+    final (Color dot, String title) = sync.running
+        ? (c.accent, 'Yenileniyor · ${sync.step}')
+        : s.loginNeeded
+            ? (c.warn, 'e-Devlet oturumu kapalı')
+            : s.lastSyncError != null
+                ? (c.bad, 'Son yenileme başarısız: ${s.lastSyncError}')
+                : (auto && s.connectedOnce ? (c.ok, 'e-Devlet bağlı') : (c.muted, auto ? 'Bağlanmadı' : 'Elle yenileme'));
+    return Section(
+      title: 'Durum',
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Padding(
+            padding: const EdgeInsets.symmetric(vertical: 10),
+            child: Row(
+              children: [
+                Container(width: 9, height: 9, decoration: BoxDecoration(color: dot, shape: BoxShape.circle)),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(title, style: T.body(context, weight: FontWeight.w500)),
+                      Text('Son yenileme ${agoLabel(when)}', style: T.body(context, size: 12.5, color: c.muted)),
+                    ],
+                  ),
+                ),
+                GhostButton(
+                  label: s.loginNeeded ? 'Giriş yap' : 'Yenile',
+                  icon: s.loginNeeded ? Icons.login_rounded : Icons.sync_rounded,
+                  onTap: sync.running
+                      ? () {}
+                      : () => (auto && s.connectedOnce && !s.loginNeeded) ? sync.run() : openEOkul(context),
+                ),
+              ],
+            ),
+          ),
+          if (s.lastReport.isNotEmpty) ...[
+            Text('Son yenilemede okunanlar', style: T.body(context, size: 12.5, color: c.muted)),
+            const SizedBox(height: 4),
+            for (final r in s.lastReport)
+              Padding(
+                padding: const EdgeInsets.symmetric(vertical: 2),
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Expanded(child: Text(r['label'] ?? '', style: T.body(context, size: 12.5))),
+                    const SizedBox(width: 8),
+                    Flexible(
+                      child: Text(r['result'] ?? '',
+                          textAlign: TextAlign.right, style: T.mono(context, size: 11, color: c.sl)),
+                    ),
+                  ],
+                ),
+              ),
+          ],
+        ],
+      ),
+    );
+  }
+}
