@@ -239,7 +239,7 @@ void main() {
   test('subjects match timetable names', () {
     expect(subjectMatches('MATEMATİK', 'Matematik AA HL'), isTrue);
     expect(subjectMatches('FİZİK', 'Fizik HL'), isTrue);
-    expect(subjectMatches('TÜRK DİLİ VE EDEBİYATI', 'Türkçe A'), isFalse);
+    expect(subjectMatches('TÜRK DİLİ VE EDEBİYATI', 'Türkçe A'), isTrue);
     expect(subjectMatches('KİMYA', 'Fizik'), isFalse);
   });
 
