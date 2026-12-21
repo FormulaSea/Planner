@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-12-14T00:55:00+03:00",
+  "updated": "2026-12-21T19:05:00+03:00",
   "days": [
     {
       "date": "2026-12-07",
@@ -14,61 +14,67 @@
       ]
     },
     {
-      "date": "2026-12-14",
+      "date": "2026-12-21",
       "tasks": [
         {
-          "id": "2026-12-14#1",
-          "title": "Kimya IA: yöntem bölümü taslağı",
-          "detail": "Değişken tablosu (bağımsız: sıcaklık 10–55 °C; bağımlı: çözünürlük; kontroller), adım adım yöntem, boş veri tablosu. 1 sayfa yeter.",
-          "subject": "Kimya"
-        }
-      ]
-    },
-    {
-      "date": "2026-12-15",
-      "tasks": [
-        {
-          "id": "2026-12-15#1",
-          "title": "Kimya: lab gününü kesinleştir, tuzu yap",
-          "detail": "Hocayla 5 dk: KIO₃ + CaCl₂, nişasta, buz banyosu. Lab açıksa Ca(IO₃)₂ çöktür, yıka, kurumaya bırak; değilse günü yaz.",
-          "subject": "Kimya"
-        }
-      ]
-    },
-    {
-      "date": "2026-12-16",
-      "tasks": [
-        {
-          "id": "2026-12-16#1",
-          "title": "Matematik IA: amaç ve araştırma sorusu",
-          "detail": "1 sayfa: empedansın geometrisi (Z doğru, 1/Z çember, seri RLC rezonansı). Perşembe hocaya göster.",
+          "id": "2026-12-21#1",
+          "title": "Matematik IA: hocanın düzen istekleri",
+          "detail": "Kapak sayfası, içindekiler, giriş 3. sayfadan başlasın. Sadece düzen; içerik yarın değil Çarşamba.",
           "subject": "Matematik AA"
         }
       ]
     },
     {
-      "date": "2026-12-17",
-      "tasks": [],
-      "note": "Yalnızca minimum · Mat IA sayfasını hocaya göster"
-    },
-    {
-      "date": "2026-12-18",
-      "tasks": [],
-      "note": "Boş akşam"
-    },
-    {
-      "date": "2026-12-19",
-      "tasks": [],
-      "note": "TYT 40 + 20, gerisi boş"
-    },
-    {
-      "date": "2026-12-20",
+      "date": "2026-12-22",
       "tasks": [
         {
-          "id": "2026-12-20#1",
-          "title": "EE ara refleksiyon taslağı",
-          "detail": "21–25 Ara teslimi. Nerede olduğun (teori: akı → Faraday), ne zorladı, sonraki adım (ölçüm düzeneği). ~150 kelime, Selman hocaya. Akşam 15 dk: sonraki hafta.",
+          "id": "2026-12-22#1",
+          "title": "EE ara refleksiyonu yaz ve gönder",
+          "detail": "Teslim 21–25 Ara. Nerede olduğun (teori: akı → Faraday), seni ne zorladı, sıradaki adım (ölçüm düzeneği). ~150 kelime, Selman hocaya / Toddle'a.",
           "subject": "EE"
+        }
+      ]
+    },
+    {
+      "date": "2026-12-23",
+      "tasks": [
+        {
+          "id": "2026-12-23#1",
+          "title": "Matematik IA: iki çizim + z bölümü",
+          "detail": "Karmaşık düzlem çizimi (z = a + bi, modül, argüman), örnek seri RLC devre çizimi; z'yi anlatan paragrafı genişlet.",
+          "subject": "Matematik AA"
+        }
+      ]
+    },
+    {
+      "date": "2026-12-24",
+      "tasks": [],
+      "note": "Yalnızca minimum · Kimya hocasına KIO₃ geldi mi sor"
+    },
+    {
+      "date": "2026-12-25",
+      "tasks": [],
+      "note": "Boş akşam · EE refleksiyonu gitmediyse bugün son gün"
+    },
+    {
+      "date": "2026-12-26",
+      "tasks": [
+        {
+          "id": "2026-12-26#1",
+          "title": "Yazılılar: konu listesi",
+          "detail": "Okul sınavları ~2 hafta içinde. Her ders için kapsamı yaz (hocalara sor), en zayıf 3 konuyu işaretle. TYT 40 + 20.",
+          "subject": "Yazılılar"
+        }
+      ]
+    },
+    {
+      "date": "2026-12-27",
+      "tasks": [
+        {
+          "id": "2026-12-27#1",
+          "title": "Kimya IA: yöntem bölümü",
+          "detail": "Değişken tablosu, adım adım yöntem, boş veri tablosu; KIO₃ gelince lab'a hazır ol. Akşam 15 dk: sınav haftası planı.",
+          "subject": "Kimya"
         }
       ]
     }
@@ -79,8 +85,8 @@
       "name": "Kimya IA",
       "subject": "Kimya",
       "icon": "chemistry",
-      "state": "Soru (10–55 °C), giriş ve background taslağı hazır",
-      "next": "Yöntem bölümü + tuzu yap (bu hafta)",
+      "state": "Giriş yazıldı; KIO₃ bekleniyor, lab verisi yok",
+      "next": "Yöntem bölümü (Pazar)",
       "parked": false
     },
     {
@@ -88,8 +94,8 @@
       "name": "Matematik IA",
       "subject": "Matematik AA",
       "icon": "math",
-      "state": "Yön seçildi: empedansın geometrisi",
-      "next": "Amaç ve soru, Perşembe hocaya",
+      "state": "Giriş taslağı; hoca geri bildirimi 21 Ara",
+      "next": "Kapak/içindekiler, iki çizim, z bölümü",
       "parked": false
     },
     {
@@ -98,7 +104,7 @@
       "subject": "Fizik",
       "icon": "physics",
       "state": "Komite sunumu yapıldı; teoride akı bitti",
-      "next": "Ara refleksiyon (21–25 Ara)",
+      "next": "Ara refleksiyon (25 Ara'ya kadar)",
       "parked": false
     },
     {
@@ -127,6 +133,13 @@
       "start": "2026-12-21",
       "end": "2026-12-25",
       "hot": true
+    },
+    {
+      "id": "school-exams",
+      "title": "2. yazılılar (takvim bekleniyor)",
+      "start": "2027-01-04",
+      "end": "2027-01-15",
+      "label": "Ocak başı?"
     },
     {
       "id": "chem-ia-final",
