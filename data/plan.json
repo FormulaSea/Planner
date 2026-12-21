@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-12-21T19:05:00+03:00",
+  "updated": "2026-12-21T19:00:00+03:00",
   "days": [
     {
       "date": "2026-12-07",
@@ -18,9 +18,9 @@
       "tasks": [
         {
           "id": "2026-12-21#1",
-          "title": "Matematik IA: hocanın düzen istekleri",
-          "detail": "Kapak sayfası, içindekiler, giriş 3. sayfadan başlasın. Sadece düzen; içerik yarın değil Çarşamba.",
-          "subject": "Matematik AA"
+          "title": "Kimya: yarınki lab için hazırlık",
+          "detail": "Adım adım yöntem (kısa liste), malzeme listesi, boş ham veri tablosu (sıcaklık, kütle/hacim, ± belirsizlik). Telefona ya da kâğıda, laba götür.",
+          "subject": "Kimya"
         }
       ]
     },
@@ -29,9 +29,9 @@
       "tasks": [
         {
           "id": "2026-12-22#1",
-          "title": "EE ara refleksiyonu yaz ve gönder",
-          "detail": "Teslim 21–25 Ara. Nerede olduğun (teori: akı → Faraday), seni ne zorladı, sıradaki adım (ölçüm düzeneği). ~150 kelime, Selman hocaya / Toddle'a.",
-          "subject": "EE"
+          "title": "Kimya lab: veri toplamaya başla",
+          "detail": "Tuz hazırsa ilk sıcaklık serisi; değilse Ca(IO₃)₂'yi çöktür, yıka, kurut. Her ölçümü anında tabloya yaz, fotoğraf çek, gözlemleri not al.",
+          "subject": "Kimya"
         }
       ]
     },
@@ -40,16 +40,22 @@
       "tasks": [
         {
           "id": "2026-12-23#1",
-          "title": "Matematik IA: iki çizim + z bölümü",
-          "detail": "Karmaşık düzlem çizimi (z = a + bi, modül, argüman), örnek seri RLC devre çizimi; z'yi anlatan paragrafı genişlet.",
-          "subject": "Matematik AA"
+          "title": "EE ara refleksiyonunu yaz ve gönder",
+          "detail": "Teslim 25 Ara. Nerede olduğun (teori: akı → Faraday), seni ne zorladı, sıradaki adım (ölçüm düzeneği). ~150 kelime, Selman hocaya / Toddle'a.",
+          "subject": "EE"
         }
       ]
     },
     {
       "date": "2026-12-24",
-      "tasks": [],
-      "note": "Yalnızca minimum · Kimya hocasına KIO₃ geldi mi sor"
+      "tasks": [
+        {
+          "id": "2026-12-24#1",
+          "title": "Matematik IA: hocanın düzen istekleri",
+          "detail": "Kapak, içindekiler, giriş 3. sayfadan. Sadece düzen; çizimler ve z bölümü gelecek hafta.",
+          "subject": "Matematik AA"
+        }
+      ]
     },
     {
       "date": "2026-12-25",
@@ -72,8 +78,8 @@
       "tasks": [
         {
           "id": "2026-12-27#1",
-          "title": "Kimya IA: yöntem bölümü",
-          "detail": "Değişken tablosu, adım adım yöntem, boş veri tablosu; KIO₃ gelince lab'a hazır ol. Akşam 15 dk: sınav haftası planı.",
+          "title": "Kimya IA: ham verileri işle",
+          "detail": "Lab verilerini temiz tabloya geçir, belirsizlikleri ekle, ilk grafiği çiz; eksik sıcaklıkları ve sonraki lab gününü yaz. Akşam 15 dk: sınav haftası planı.",
           "subject": "Kimya"
         }
       ]
@@ -85,8 +91,8 @@
       "name": "Kimya IA",
       "subject": "Kimya",
       "icon": "chemistry",
-      "state": "Giriş yazıldı; KIO₃ bekleniyor, lab verisi yok",
-      "next": "Yöntem bölümü (Pazar)",
+      "state": "Giriş yazıldı; malzemeler hazır, lab 22 Ara'da başlıyor",
+      "next": "Lab: veri toplama",
       "parked": false
     },
     {
@@ -95,7 +101,7 @@
       "subject": "Matematik AA",
       "icon": "math",
       "state": "Giriş taslağı; hoca geri bildirimi 21 Ara",
-      "next": "Kapak/içindekiler, iki çizim, z bölümü",
+      "next": "Kapak/içindekiler (Per), çizimler ve z bölümü sonra",
       "parked": false
     },
     {
