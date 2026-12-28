@@ -1,132 +1,121 @@
-12-12 23:40:15.610  1150  1150 I libc    : Requested dump for pid 1150 (droid.bluetooth)
-12-12 23:40:15.877  1063  1063 D CarrierSvcBindHelper: onPackageAdded: com.formulasea.planner
-12-12 23:40:15.927  1063  1363 D ImsResolver: maybeAddedImsService, packageName: com.formulasea.planner
-12-12 23:40:16.046   856   856 I SafetyLabelChangedBroadcastReceiver: received broadcast packageName: com.formulasea.planner, current user: UserHandle{0}, packageChangeEvent: NEW_INSTALL, intent user: UserHandle{0}
-12-12 23:40:16.099   523   822 I SdkSandboxManager: No SDKs used. Skipping SDK data reconcilation for CallingInfo{mUid=10192, mPackageName='com.formulasea.planner, mAppProcessToken='null'}
-12-12 23:40:16.101   854   906 V WindowManagerShell: Transition requested: android.os.BinderProxy@b992756 TransitionRequestInfo { type = OPEN, triggerTask = TaskInfo{userId=0 taskId=8 displayId=0 isRunning=true baseIntent=Intent { flg=0x10000000 cmp=com.formulasea.planner/.MainActivity } baseActivity=ComponentInfo{com.formulasea.planner/com.formulasea.planner.MainActivity} topActivity=ComponentInfo{com.formulasea.planner/com.formulasea.planner.MainActivity} origActivity=null realActivity=ComponentInfo{com.formulasea.planner/com.formulasea.planner.MainActivity} numActivities=1 lastActiveTime=80979 supportsMultiWindow=true resizeMode=1 isResizeable=true minWidth=-1 minHeight=-1 defaultMinSize=220 token=WCT{android.window.IWindowContainerToken$Stub$Proxy@cb623d7} topActivityType=1 pictureInPictureParams=null shouldDockBigOverlays=false launchIntoPipHostTaskId=-1 lastParentTaskIdBeforePip=-1 displayCutoutSafeInsets=null topActivityInfo=ActivityInfo{7c2f4c4 com.formulasea.planner.MainActivity} launchCookies=[] positionInParent=Point(0, 0) parentTaskId=-1 isFocused=false isVisible=false isVisibleRequested=false isSleeping=false topActivityInSizeCompat=false topActivityEligibleForLetterboxEducation= false topActivityLetterboxed= false isFromDoubleTap= false topActivityLetterboxVerticalPosition= -1 topActivityLetterboxHorizontalPosition= -1 topActivityLetterboxWidth=-1 topActivityLetterboxHeight=-1 locusId=null displayAreaFeatureId=1 cameraCompatControlState=hidden}, remoteTransition = null, displayChange = null }
-12-12 23:40:16.104   523  1925 I ActivityTaskManager: START u0 {flg=0x10000000 cmp=com.formulasea.planner/.MainActivity} with LAUNCH_SINGLE_TOP from uid 2000 (BAL_ALLOW_PERMISSION) result code=0
-12-12 23:40:16.219   523  1918 D CoreBackPreview: Window{81153f1 u0 Splash Screen com.formulasea.planner}: Setting back callback OnBackInvokedCallbackInfo{mCallback=android.window.IOnBackInvokedCallback$Stub$Proxy@4810fae, mPriority=0, mIsAnimationCallback=false}
-12-12 23:40:17.026   523   544 V WindowManager: Sent Transition #6 createdAt=12-12 23:40:15.922 via request=TransitionRequestInfo { type = OPEN, triggerTask = TaskInfo{userId=0 taskId=8 displayId=0 isRunning=true baseIntent=Intent { flg=0x10000000 cmp=com.formulasea.planner/.MainActivity } baseActivity=ComponentInfo{com.formulasea.planner/com.formulasea.planner.MainActivity} topActivity=ComponentInfo{com.formulasea.planner/com.formulasea.planner.MainActivity} origActivity=null realActivity=ComponentInfo{com.formulasea.planner/com.formulasea.planner.MainActivity} numActivities=1 lastActiveTime=80979 supportsMultiWindow=true resizeMode=1 isResizeable=true minWidth=-1 minHeight=-1 defaultMinSize=220 token=WCT{RemoteToken{d6e607e Task{ecd081c #8 type=standard I=com.formulasea.planner/.MainActivity}}} topActivityType=1 pictureInPictureParams=null shouldDockBigOverlays=false launchIntoPipHostTaskId=-1 lastParentTaskIdBeforePip=-1 displayCutoutSafeInsets=null topActivityInfo=ActivityInfo{8d9a9df com.formulasea.planner.MainActivity} launchCookies=[] positionInParent=Point(0, 0) parentTaskId=-1 isFocused=false isVisible=false isVisibleRequested=false isSleeping=false topActivityInSizeCompat=false topActivityEligibleForLetterboxEducation= false topActivityLetterboxed= false isFromDoubleTap= false topActivityLetterboxVerticalPosition= -1 topActivityLetterboxHorizontalPosition= -1 topActivityLetterboxWidth=-1 topActivityLetterboxHeight=-1 locusId=null displayAreaFeatureId=1 cameraCompatControlState=hidden}, remoteTransition = null, displayChange = null }
-12-12 23:40:17.031   523   544 V WindowManager:     info={id=6 t=OPEN f=0x0 trk=0 r=[0@Point(0, 0)] c=[{WCT{RemoteToken{d6e607e Task{ecd081c #8 type=standard I=com.formulasea.planner/.MainActivity}}} m=OPEN f=NONE leash=Surface(name=Task=8)/@0x848eba0 sb=Rect(0, 0 - 320, 640) eb=Rect(0, 0 - 320, 640) d=0},{WCT{RemoteToken{7e9762c Task{da13af4 #1 type=home}}} m=TO_BACK f=SHOW_WALLPAPER leash=Surface(name=Task=1)/@0xf7ee04f sb=Rect(0, 0 - 320, 640) eb=Rect(0, 0 - 320, 640) d=0}]}
-12-12 23:40:17.844  1063  1063 D CarrierSvcBindHelper: onPackageModified: com.formulasea.planner
-12-12 23:40:18.062   523   560 I ActivityManager: Start proc 3422:com.formulasea.planner/u0a192 for next-top-activity {com.formulasea.planner/com.formulasea.planner.MainActivity}
-12-12 23:40:18.274  3422  3422 I mulasea.planner: Using CollectorTypeCC GC.
-12-12 23:40:18.275  3422  3422 W mulasea.planner: Unexpected CPU variant for x86: x86_64.
-12-12 23:40:18.275  3422  3422 W mulasea.planner: Known variants: atom, sandybridge, silvermont, goldmont, goldmont-plus, tremont, kabylake, default
-12-12 23:40:18.297  3422  3422 E mulasea.planner: Not starting debugger since process cannot load the jdwp agent.
-12-12 23:40:18.750  1063  1363 D ImsResolver: maybeAddedImsService, packageName: com.formulasea.planner
-12-12 23:40:18.792  3422  3422 D nativeloader: Configuring clns-6 for other apk /data/app/~~vQFvoyEy_Uxgwyt6uIGmSw==/com.formulasea.planner-UHznzpOCbaS5RDZiISpg7w==/base.apk. target_sdk_version=36, uses_libraries=, library_path=/data/app/~~vQFvoyEy_Uxgwyt6uIGmSw==/com.formulasea.planner-UHznzpOCbaS5RDZiISpg7w==/lib/x86_64:/data/app/~~vQFvoyEy_Uxgwyt6uIGmSw==/com.formulasea.planner-UHznzpOCbaS5RDZiISpg7w==/base.apk!/lib/x86_64, permitted_path=/data:/mnt/expand:/data/user/0/com.formulasea.planner
-12-12 23:40:18.800  3422  3422 V GraphicsEnvironment: ANGLE GameManagerService for com.formulasea.planner: false
-12-12 23:40:18.800  3422  3422 V GraphicsEnvironment: com.formulasea.planner is not listed in per-application setting
-12-12 23:40:19.021  3422  3422 W mulasea.planner: type=1400 audit(0.0:15): avc:  denied  { read } for  name="max_map_count" dev="proc" ino=65146 scontext=u:r:untrusted_app:s0:c192,c256,c512,c768 tcontext=u:object_r:proc_max_map_count:s0 tclass=file permissive=0 app=com.formulasea.planner
-12-12 23:40:19.186  3422  3474 I flutter : [IMPORTANT:flutter/shell/platform/android/android_context_gl_impeller.cc(105)] Using the Impeller rendering backend (OpenGLES).
-12-12 23:40:19.745   523   837 D CoreBackPreview: Window{775dff u0 com.formulasea.planner/com.formulasea.planner.MainActivity}: Setting back callback OnBackInvokedCallbackInfo{mCallback=android.window.IOnBackInvokedCallback$Stub$Proxy@723dbfc, mPriority=0, mIsAnimationCallback=false}
-12-12 23:40:20.894   523  2351 W InputManager-JNI: Input channel object '81153f1 Splash Screen com.formulasea.planner (client)' was disposed without first being removed with the input manager!
-12-12 23:40:20.895   523  2113 D CoreBackPreview: Window{81153f1 u0 Splash Screen com.formulasea.planner EXITING}: Setting back callback null
-12-12 23:40:20.944   523  2113 I ImeTracker: com.formulasea.planner:64731ea8: onRequestHide at ORIGIN_SERVER_HIDE_INPUT reason HIDE_UNSPECIFIED_WINDOW
-12-12 23:40:20.947   523  2113 I ImeTracker: com.formulasea.planner:64731ea8: onCancelled at PHASE_SERVER_SHOULD_HIDE
-12-12 23:40:20.976   523   544 I ActivityTaskManager: Displayed com.formulasea.planner/.MainActivity for user 0: +4s964ms
-12-12 23:40:20.976   523   544 I ActivityTaskManager: Fully drawn com.formulasea.planner/.MainActivity: +4s964ms
-12-12 23:40:20.988  1557  1557 I GoogleInputMethodService: GoogleInputMethodService.onStartInput():1877 onStartInput(EditorInfo{inputType=0x0(NULL) imeOptions=0x0 privateImeOptions=null actionName=UNSPECIFIED actionLabel=null actionId=0 initialSelStart=-1 initialSelEnd=-1 initialCapsMode=0x0 hintText=null label=null packageName=com.formulasea.planner fieldId=0 fieldName=null extras=null}, false)
-12-12 23:40:21.246  1063  1063 D CarrierSvcBindHelper: onPackageModified: com.formulasea.planner
-12-12 23:40:21.307  1063  1363 D ImsResolver: maybeAddedImsService, packageName: com.formulasea.planner
-12-12 23:40:22.722   523   558 D AppWidgetServiceImpl: Provider info from ComponentInfo{com.formulasea.planner/com.formulasea.planner.TodayWidget} won't be persisted.
-12-12 23:40:22.722   523   558 D AppWidgetServiceImpl: Provider info from ComponentInfo{com.formulasea.planner/com.formulasea.planner.CountdownWidget} won't be persisted.
-12-12 23:40:22.722   523   558 D AppWidgetServiceImpl: Provider info from ComponentInfo{com.formulasea.planner/com.formulasea.planner.TytWidget} won't be persisted.
-12-12 23:40:22.722   523   558 D AppWidgetServiceImpl: Provider info from ComponentInfo{com.formulasea.planner/com.formulasea.planner.WeekWidget} won't be persisted.
-12-12 23:40:22.722   523   558 D AppWidgetServiceImpl: Provider info from ComponentInfo{com.formulasea.planner/com.formulasea.planner.NextWidget} won't be persisted.
-12-12 23:40:23.613   523   558 D AppWidgetServiceImpl: Provider info from ComponentInfo{com.formulasea.planner/com.formulasea.planner.TodayWidget} won't be persisted.
-12-12 23:40:23.621   523   558 D AppWidgetServiceImpl: Provider info from ComponentInfo{com.formulasea.planner/com.formulasea.planner.CountdownWidget} won't be persisted.
-12-12 23:40:23.621   523   558 D AppWidgetServiceImpl: Provider info from ComponentInfo{com.formulasea.planner/com.formulasea.planner.TytWidget} won't be persisted.
-12-12 23:40:23.622   523   558 D AppWidgetServiceImpl: Provider info from ComponentInfo{com.formulasea.planner/com.formulasea.planner.WeekWidget} won't be persisted.
-12-12 23:40:23.622   523   558 D AppWidgetServiceImpl: Provider info from ComponentInfo{com.formulasea.planner/com.formulasea.planner.NextWidget} won't be persisted.
-12-12 23:40:26.168  3422  3698 D ProfileInstaller: Installing profile for com.formulasea.planner
-12-12 23:40:26.627   523   558 D AppWidgetServiceImpl: Provider info from ComponentInfo{com.formulasea.planner/com.formulasea.planner.TodayWidget} won't be persisted.
-12-12 23:40:26.627   523   558 D AppWidgetServiceImpl: Provider info from ComponentInfo{com.formulasea.planner/com.formulasea.planner.CountdownWidget} won't be persisted.
-12-12 23:40:26.627   523   558 D AppWidgetServiceImpl: Provider info from ComponentInfo{com.formulasea.planner/com.formulasea.planner.TytWidget} won't be persisted.
-12-12 23:40:26.627   523   558 D AppWidgetServiceImpl: Provider info from ComponentInfo{com.formulasea.planner/com.formulasea.planner.WeekWidget} won't be persisted.
-12-12 23:40:26.627   523   558 D AppWidgetServiceImpl: Provider info from ComponentInfo{com.formulasea.planner/com.formulasea.planner.NextWidget} won't be persisted.
-12-12 23:40:26.673   523   558 D AppWidgetServiceImpl: Provider info from ComponentInfo{com.formulasea.planner/com.formulasea.planner.TodayWidget} won't be persisted.
-12-12 23:40:26.673   523   558 D AppWidgetServiceImpl: Provider info from ComponentInfo{com.formulasea.planner/com.formulasea.planner.CountdownWidget} won't be persisted.
-12-12 23:40:26.673   523   558 D AppWidgetServiceImpl: Provider info from ComponentInfo{com.formulasea.planner/com.formulasea.planner.TytWidget} won't be persisted.
-12-12 23:40:26.673   523   558 D AppWidgetServiceImpl: Provider info from ComponentInfo{com.formulasea.planner/com.formulasea.planner.WeekWidget} won't be persisted.
-12-12 23:40:26.673   523   558 D AppWidgetServiceImpl: Provider info from ComponentInfo{com.formulasea.planner/com.formulasea.planner.NextWidget} won't be persisted.
-12-12 23:40:27.243   523   558 D AppWidgetServiceImpl: Provider info from ComponentInfo{com.formulasea.planner/com.formulasea.planner.TodayWidget} won't be persisted.
-12-12 23:40:27.243   523   558 D AppWidgetServiceImpl: Provider info from ComponentInfo{com.formulasea.planner/com.formulasea.planner.CountdownWidget} won't be persisted.
-12-12 23:40:27.243   523   558 D AppWidgetServiceImpl: Provider info from ComponentInfo{com.formulasea.planner/com.formulasea.planner.TytWidget} won't be persisted.
-12-12 23:40:27.243   523   558 D AppWidgetServiceImpl: Provider info from ComponentInfo{com.formulasea.planner/com.formulasea.planner.WeekWidget} won't be persisted.
-12-12 23:40:27.243   523   558 D AppWidgetServiceImpl: Provider info from ComponentInfo{com.formulasea.planner/com.formulasea.planner.NextWidget} won't be persisted.
-12-12 23:40:29.145   523   558 D AppWidgetServiceImpl: Provider info from ComponentInfo{com.formulasea.planner/com.formulasea.planner.TodayWidget} won't be persisted.
-12-12 23:40:29.145   523   558 D AppWidgetServiceImpl: Provider info from ComponentInfo{com.formulasea.planner/com.formulasea.planner.CountdownWidget} won't be persisted.
-12-12 23:40:29.145   523   558 D AppWidgetServiceImpl: Provider info from ComponentInfo{com.formulasea.planner/com.formulasea.planner.TytWidget} won't be persisted.
-12-12 23:40:29.145   523   558 D AppWidgetServiceImpl: Provider info from ComponentInfo{com.formulasea.planner/com.formulasea.planner.WeekWidget} won't be persisted.
-12-12 23:40:29.145   523   558 D AppWidgetServiceImpl: Provider info from ComponentInfo{com.formulasea.planner/com.formulasea.planner.NextWidget} won't be persisted.
-12-12 23:40:29.398   523   558 D AppWidgetServiceImpl: Provider info from ComponentInfo{com.formulasea.planner/com.formulasea.planner.TodayWidget} won't be persisted.
-12-12 23:40:29.398   523   558 D AppWidgetServiceImpl: Provider info from ComponentInfo{com.formulasea.planner/com.formulasea.planner.CountdownWidget} won't be persisted.
-12-12 23:40:29.398   523   558 D AppWidgetServiceImpl: Provider info from ComponentInfo{com.formulasea.planner/com.formulasea.planner.TytWidget} won't be persisted.
-12-12 23:40:29.398   523   558 D AppWidgetServiceImpl: Provider info from ComponentInfo{com.formulasea.planner/com.formulasea.planner.WeekWidget} won't be persisted.
-12-12 23:40:29.398   523   558 D AppWidgetServiceImpl: Provider info from ComponentInfo{com.formulasea.planner/com.formulasea.planner.NextWidget} won't be persisted.
-12-12 23:40:31.838  3144  3488 W libc    : Access denied finding property "persist.adb.tls_server.enable"
-12-12 23:40:31.849  3144  3488 W libc    : Access denied finding property "service.adb.tls.port"
-12-12 23:40:32.319  3495  3589 I Launcher.IconCache: Database bulk icon loading failed, using fallback bulk icon loading for: ComponentInfo{com.formulasea.planner/com.formulasea.planner.MainActivity}
-12-12 23:40:32.895  1066  1457 W libc    : Access denied finding property "ro.vendor.aware_available"
-12-12 23:40:32.895  1066  1457 W libc    : Access denied finding property "ro.vendor.aware_available"
-12-12 23:40:32.903  1066  1457 W libc    : Access denied finding property "ro.vendor.aware_available"
-12-12 23:40:32.920  1066  1457 W libc    : Access denied finding property "ro.vendor.aware_available"
-12-12 23:40:32.971  1066  1457 W libc    : Access denied finding property "ro.vendor.aware_available"
-12-12 23:40:33.626   523   558 D AppWidgetServiceImpl: Provider info from ComponentInfo{com.formulasea.planner/com.formulasea.planner.TodayWidget} won't be persisted.
-12-12 23:40:33.626   523   558 D AppWidgetServiceImpl: Provider info from ComponentInfo{com.formulasea.planner/com.formulasea.planner.CountdownWidget} won't be persisted.
-12-12 23:40:33.626   523   558 D AppWidgetServiceImpl: Provider info from ComponentInfo{com.formulasea.planner/com.formulasea.planner.TytWidget} won't be persisted.
-12-12 23:40:33.626   523   558 D AppWidgetServiceImpl: Provider info from ComponentInfo{com.formulasea.planner/com.formulasea.planner.WeekWidget} won't be persisted.
-12-12 23:40:33.626   523   558 D AppWidgetServiceImpl: Provider info from ComponentInfo{com.formulasea.planner/com.formulasea.planner.NextWidget} won't be persisted.
-12-12 23:40:33.866   523   558 D AppWidgetServiceImpl: Provider info from ComponentInfo{com.formulasea.planner/com.formulasea.planner.TodayWidget} won't be persisted.
-12-12 23:40:33.866   523   558 D AppWidgetServiceImpl: Provider info from ComponentInfo{com.formulasea.planner/com.formulasea.planner.CountdownWidget} won't be persisted.
-12-12 23:40:33.866   523   558 D AppWidgetServiceImpl: Provider info from ComponentInfo{com.formulasea.planner/com.formulasea.planner.TytWidget} won't be persisted.
-12-12 23:40:33.866   523   558 D AppWidgetServiceImpl: Provider info from ComponentInfo{com.formulasea.planner/com.formulasea.planner.WeekWidget} won't be persisted.
-12-12 23:40:33.866   523   558 D AppWidgetServiceImpl: Provider info from ComponentInfo{com.formulasea.planner/com.formulasea.planner.NextWidget} won't be persisted.
-12-12 23:40:33.966  1066  1457 W libc    : Access denied finding property "ro.vendor.aware_available"
-12-12 23:40:34.345  1066  1457 W libc    : Access denied finding property "ro.vendor.aware_available"
-12-12 23:40:34.353   523   558 D AppWidgetServiceImpl: Provider info from ComponentInfo{com.formulasea.planner/com.formulasea.planner.TodayWidget} won't be persisted.
-12-12 23:40:34.353   523   558 D AppWidgetServiceImpl: Provider info from ComponentInfo{com.formulasea.planner/com.formulasea.planner.CountdownWidget} won't be persisted.
-12-12 23:40:34.353   523   558 D AppWidgetServiceImpl: Provider info from ComponentInfo{com.formulasea.planner/com.formulasea.planner.TytWidget} won't be persisted.
-12-12 23:40:34.353   523   558 D AppWidgetServiceImpl: Provider info from ComponentInfo{com.formulasea.planner/com.formulasea.planner.WeekWidget} won't be persisted.
-12-12 23:40:34.353   523   558 D AppWidgetServiceImpl: Provider info from ComponentInfo{com.formulasea.planner/com.formulasea.planner.NextWidget} won't be persisted.
-12-12 23:40:34.721   523   558 D AppWidgetServiceImpl: Provider info from ComponentInfo{com.formulasea.planner/com.formulasea.planner.TodayWidget} won't be persisted.
-12-12 23:40:34.721   523   558 D AppWidgetServiceImpl: Provider info from ComponentInfo{com.formulasea.planner/com.formulasea.planner.CountdownWidget} won't be persisted.
-12-12 23:40:34.721   523   558 D AppWidgetServiceImpl: Provider info from ComponentInfo{com.formulasea.planner/com.formulasea.planner.TytWidget} won't be persisted.
-12-12 23:40:34.721   523   558 D AppWidgetServiceImpl: Provider info from ComponentInfo{com.formulasea.planner/com.formulasea.planner.WeekWidget} won't be persisted.
-12-12 23:40:34.721   523   558 D AppWidgetServiceImpl: Provider info from ComponentInfo{com.formulasea.planner/com.formulasea.planner.NextWidget} won't be persisted.
-12-12 23:40:39.340  1503  3365 W libc    : Access denied finding property "ro.hardware.chipname"
-12-12 23:40:41.950  3144  4571 W libc    : Access denied finding property "persist.adb.tls_server.enable"
-12-12 23:40:41.950  3144  4571 W libc    : Access denied finding property "service.adb.tls.port"
-12-12 23:40:43.391  1639  1639 I AiAiEcho: AppFetcherImplV2 updateApps package:[com.formulasea.planner], userId:[0], reason:[package is added.].
-12-12 23:40:43.463  1639  1639 I AiAiEcho: AppFetcherImpl onPackageChanged com.formulasea.planner.
-12-12 23:40:43.466  1639  3008 I AiAiEcho: AppIndexer Package:[com.formulasea.planner] UserProfile:[0] Enabled:[true].
-12-12 23:40:43.466  1639  3008 I AiAiEcho: AppFetcherImplV2 updateApps package:[com.formulasea.planner], userId:[0], reason:[package is updated.].
-12-12 23:40:44.420  3144  4625 W libc    : Access denied finding property "persist.adb.tls_server.enable"
-12-12 23:40:44.445  3144  4625 W libc    : Access denied finding property "service.adb.tls.port"
-12-12 23:40:44.804  1639  1639 I AiAiEcho: AppFetcherImpl onPackageChanged com.formulasea.planner.
-12-12 23:40:44.806  1639  2836 I AiAiEcho: AppIndexer Package:[com.formulasea.planner] UserProfile:[0] Enabled:[true].
-12-12 23:40:44.806  1639  2836 I AiAiEcho: AppFetcherImplV2 updateApps package:[com.formulasea.planner], userId:[0], reason:[package is updated.].
-12-12 23:40:45.042  1503  4593 W libc    : Access denied finding property "ro.hardware.chipname"
-12-12 23:40:45.280  3144  3804 W libc    : Access denied finding property "persist.adb.tls_server.enable"
-12-12 23:40:45.280  3144  3804 W libc    : Access denied finding property "service.adb.tls.port"
-12-12 23:40:45.528  3144  3804 W libc    : Access denied finding property "persist.adb.tls_server.enable"
-12-12 23:40:45.562  3144  3804 W libc    : Access denied finding property "service.adb.tls.port"
-12-12 23:40:47.358  3422  3436 I mulasea.planner: Background concurrent copying GC freed 118044(6875KB) AllocSpace objects, 125(4588KB) LOS objects, 49% free, 2731KB/5462KB, paused 66us,10us total 125.481ms
-12-12 23:40:47.739  3144  3174 W libc    : Access denied finding property "persist.adb.tls_server.enable"
-12-12 23:40:47.739  3144  3174 W libc    : Access denied finding property "service.adb.tls.port"
-12-12 23:40:49.999   523   544 V WindowManager:     info={id=7 t=TO_FRONT f=0x80 trk=0 r=[0@Point(0, 0)] c=[{WCT{RemoteToken{7e9762c Task{da13af4 #1 type=home}}} m=TO_FRONT f=SHOW_WALLPAPER|MOVE_TO_TOP leash=Surface(name=Task=1)/@0xf7ee04f sb=Rect(0, 0 - 320, 640) eb=Rect(0, 0 - 320, 640) d=0},{WCT{RemoteToken{d6e607e Task{ecd081c #8 type=standard I=com.formulasea.planner/.MainActivity}}} m=TO_BACK f=NONE leash=Surface(name=Task=8)/@0x848eba0 sb=Rect(0, 0 - 320, 640) eb=Rect(0, 0 - 320, 640) d=0},{null m=TO_FRONT f=IS_WALLPAPER leash=Surface(name=WallpaperWindowToken{148b20b token=android.os.Binder@d88fdda})/@0x96cfd55 sb=Rect(0, 0 - 320, 640) eb=Rect(0, 0 - 320, 640) d=0}]}
-12-12 23:40:52.213  3144  4571 W libc    : Access denied finding property "persist.adb.tls_server.enable"
-12-12 23:40:52.213  3144  4571 W libc    : Access denied finding property "service.adb.tls.port"
-12-12 23:40:52.257  3144  3804 W libc    : Access denied finding property "persist.adb.tls_server.enable"
-12-12 23:40:52.257  3144  3804 W libc    : Access denied finding property "service.adb.tls.port"
-12-12 23:40:53.781  1066  1457 W libc    : Access denied finding property "ro.vendor.aware_available"
-12-12 23:40:54.128  1066  1457 W libc    : Access denied finding property "ro.vendor.aware_available"
-12-12 23:40:54.168  1066  1457 W libc    : Access denied finding property "ro.vendor.aware_available"
-12-12 23:40:54.590  1503  4881 W libc    : Access denied finding property "ro.hardware.chipname"
-12-12 23:40:56.993  3144  4571 W libc    : Access denied finding property "persist.adb.tls_server.enable"
-12-12 23:40:56.997  3144  4571 W libc    : Access denied finding property "service.adb.tls.port"
-12-12 23:40:58.244   523   544 V WindowManager:     info={id=8 t=TO_FRONT f=0x80 trk=0 r=[0@Point(0, 0)] c=[{WCT{RemoteToken{7e9762c Task{da13af4 #1 type=home}}} m=TO_FRONT f=SHOW_WALLPAPER|MOVE_TO_TOP leash=Surface(name=Task=1)/@0xf7ee04f sb=Rect(0, 0 - 320, 640) eb=Rect(0, 0 - 320, 640) d=0},{WCT{RemoteToken{d6e607e Task{ecd081c #8 type=standard I=com.formulasea.planner/.MainActivity}}} m=TO_BACK f=NONE leash=Surface(name=Task=8)/@0x848eba0 sb=Rect(0, 0 - 320, 640) eb=Rect(0, 0 - 320, 640) d=0},{null m=TO_FRONT f=IS_WALLPAPER leash=Surface(name=WallpaperWindowToken{148b20b token=android.os.Binder@d88fdda})/@0x96cfd55 sb=Rect(0, 0 - 320, 640) eb=Rect(0, 0 - 320, 640) d=0}]}
-12-12 23:40:58.884  3144  4625 W libc    : Access denied finding property "persist.adb.tls_server.enable"
-12-12 23:40:58.890  3144  4625 W libc    : Access denied finding property "service.adb.tls.port"
+12-28 22:21:35.359   515  1100 I ActivityTaskManager: START u0 {flg=0x10000000 cmp=com.formulasea.planner/.MainActivity} with LAUNCH_SINGLE_TOP from uid 2000 (BAL_ALLOW_PERMISSION) result code=0
+12-28 22:21:35.368   823   860 V WindowManagerShell: Transition requested: android.os.BinderProxy@9132934 TransitionRequestInfo { type = OPEN, triggerTask = TaskInfo{userId=0 taskId=8 displayId=0 isRunning=true baseIntent=Intent { flg=0x10000000 cmp=com.formulasea.planner/.MainActivity } baseActivity=ComponentInfo{com.formulasea.planner/com.formulasea.planner.MainActivity} topActivity=ComponentInfo{com.formulasea.planner/com.formulasea.planner.MainActivity} origActivity=null realActivity=ComponentInfo{com.formulasea.planner/com.formulasea.planner.MainActivity} numActivities=1 lastActiveTime=36016 supportsMultiWindow=true resizeMode=1 isResizeable=true minWidth=-1 minHeight=-1 defaultMinSize=220 token=WCT{android.window.IWindowContainerToken$Stub$Proxy@5ee935d} topActivityType=1 pictureInPictureParams=null shouldDockBigOverlays=false launchIntoPipHostTaskId=-1 lastParentTaskIdBeforePip=-1 displayCutoutSafeInsets=null topActivityInfo=ActivityInfo{e6944d2 com.formulasea.planner.MainActivity} launchCookies=[] positionInParent=Point(0, 0) parentTaskId=-1 isFocused=false isVisible=false isVisibleRequested=false isSleeping=false topActivityInSizeCompat=false topActivityEligibleForLetterboxEducation= false topActivityLetterboxed= false isFromDoubleTap= false topActivityLetterboxVerticalPosition= -1 topActivityLetterboxHorizontalPosition= -1 topActivityLetterboxWidth=-1 topActivityLetterboxHeight=-1 locusId=null displayAreaFeatureId=1 cameraCompatControlState=hidden}, remoteTransition = null, displayChange = null }
+12-28 22:21:35.425   515  1906 D CoreBackPreview: Window{cc3cccb u0 Splash Screen com.formulasea.planner}: Setting back callback OnBackInvokedCallbackInfo{mCallback=android.window.IOnBackInvokedCallback$Stub$Proxy@44f8cab, mPriority=0, mIsAnimationCallback=false}
+12-28 22:21:35.485   515   534 V WindowManager: Sent Transition #6 createdAt=12-28 22:21:34.999 via request=TransitionRequestInfo { type = OPEN, triggerTask = TaskInfo{userId=0 taskId=8 displayId=0 isRunning=true baseIntent=Intent { flg=0x10000000 cmp=com.formulasea.planner/.MainActivity } baseActivity=ComponentInfo{com.formulasea.planner/com.formulasea.planner.MainActivity} topActivity=ComponentInfo{com.formulasea.planner/com.formulasea.planner.MainActivity} origActivity=null realActivity=ComponentInfo{com.formulasea.planner/com.formulasea.planner.MainActivity} numActivities=1 lastActiveTime=36016 supportsMultiWindow=true resizeMode=1 isResizeable=true minWidth=-1 minHeight=-1 defaultMinSize=220 token=WCT{RemoteToken{9a84850 Task{bba5c97 #8 type=standard I=com.formulasea.planner/.MainActivity}}} topActivityType=1 pictureInPictureParams=null shouldDockBigOverlays=false launchIntoPipHostTaskId=-1 lastParentTaskIdBeforePip=-1 displayCutoutSafeInsets=null topActivityInfo=ActivityInfo{8f5a49 com.formulasea.planner.MainActivity} launchCookies=[] positionInParent=Point(0, 0) parentTaskId=-1 isFocused=false isVisible=false isVisibleRequested=false isSleeping=false topActivityInSizeCompat=false topActivityEligibleForLetterboxEducation= false topActivityLetterboxed= false isFromDoubleTap= false topActivityLetterboxVerticalPosition= -1 topActivityLetterboxHorizontalPosition= -1 topActivityLetterboxWidth=-1 topActivityLetterboxHeight=-1 locusId=null displayAreaFeatureId=1 cameraCompatControlState=hidden}, remoteTransition = null, displayChange = null }
+12-28 22:21:35.486   515   534 V WindowManager:     info={id=6 t=OPEN f=0x0 trk=0 r=[0@Point(0, 0)] c=[{WCT{RemoteToken{9a84850 Task{bba5c97 #8 type=standard I=com.formulasea.planner/.MainActivity}}} m=OPEN f=NONE leash=Surface(name=Task=8)/@0xa9e6177 sb=Rect(0, 0 - 320, 640) eb=Rect(0, 0 - 320, 640) d=0},{WCT{RemoteToken{801df4e Task{a10833d #1 type=home}}} m=TO_BACK f=SHOW_WALLPAPER leash=Surface(name=Task=1)/@0x5148537 sb=Rect(0, 0 - 320, 640) eb=Rect(0, 0 - 320, 640) d=0}]}
+12-28 22:21:35.794   515   545 I ActivityManager: Start proc 3033:com.formulasea.planner/u0a192 for next-top-activity {com.formulasea.planner/com.formulasea.planner.MainActivity}
+12-28 22:21:35.808   515   793 I SdkSandboxManager: No SDKs used. Skipping SDK data reconcilation for CallingInfo{mUid=10192, mPackageName='com.formulasea.planner, mAppProcessToken='null'}
+12-28 22:21:35.876  3033  3033 I mulasea.planner: Using CollectorTypeCC GC.
+12-28 22:21:35.876  3033  3033 W mulasea.planner: Unexpected CPU variant for x86: x86_64.
+12-28 22:21:35.876  3033  3033 W mulasea.planner: Known variants: atom, sandybridge, silvermont, goldmont, goldmont-plus, tremont, kabylake, default
+12-28 22:21:35.877  3033  3033 E mulasea.planner: Not starting debugger since process cannot load the jdwp agent.
+12-28 22:21:35.941  3033  3033 D nativeloader: Configuring clns-6 for other apk /data/app/~~wMIZNBgMaUcCpAmalwzfig==/com.formulasea.planner-utUarS3CSsj4EGADx7XUVw==/base.apk. target_sdk_version=36, uses_libraries=, library_path=/data/app/~~wMIZNBgMaUcCpAmalwzfig==/com.formulasea.planner-utUarS3CSsj4EGADx7XUVw==/lib/x86_64:/data/app/~~wMIZNBgMaUcCpAmalwzfig==/com.formulasea.planner-utUarS3CSsj4EGADx7XUVw==/base.apk!/lib/x86_64, permitted_path=/data:/mnt/expand:/data/user/0/com.formulasea.planner
+12-28 22:21:35.946   515   543 D AppWidgetServiceImpl: Provider info from ComponentInfo{com.formulasea.planner/com.formulasea.planner.TodayWidget} won't be persisted.
+12-28 22:21:35.946   515   543 D AppWidgetServiceImpl: Provider info from ComponentInfo{com.formulasea.planner/com.formulasea.planner.CountdownWidget} won't be persisted.
+12-28 22:21:35.946   515   543 D AppWidgetServiceImpl: Provider info from ComponentInfo{com.formulasea.planner/com.formulasea.planner.TytWidget} won't be persisted.
+12-28 22:21:35.946   515   543 D AppWidgetServiceImpl: Provider info from ComponentInfo{com.formulasea.planner/com.formulasea.planner.WeekWidget} won't be persisted.
+12-28 22:21:35.946   515   543 D AppWidgetServiceImpl: Provider info from ComponentInfo{com.formulasea.planner/com.formulasea.planner.NextWidget} won't be persisted.
+12-28 22:21:35.967  3033  3033 V GraphicsEnvironment: ANGLE GameManagerService for com.formulasea.planner: false
+12-28 22:21:35.967  3033  3033 V GraphicsEnvironment: com.formulasea.planner is not listed in per-application setting
+12-28 22:21:36.072   824   824 I SafetyLabelChangedBroadcastReceiver: received broadcast packageName: com.formulasea.planner, current user: UserHandle{0}, packageChangeEvent: NEW_INSTALL, intent user: UserHandle{0}
+12-28 22:21:36.147  3033  3033 W mulasea.planner: type=1400 audit(0.0:15): avc:  denied  { read } for  name="max_map_count" dev="proc" ino=54095 scontext=u:r:untrusted_app:s0:c192,c256,c512,c768 tcontext=u:object_r:proc_max_map_count:s0 tclass=file permissive=0 app=com.formulasea.planner
+12-28 22:21:36.202  3033  3118 I flutter : [IMPORTANT:flutter/shell/platform/android/android_context_gl_impeller.cc(105)] Using the Impeller rendering backend (OpenGLES).
+12-28 22:21:36.641   515   543 D AppWidgetServiceImpl: Provider info from ComponentInfo{com.formulasea.planner/com.formulasea.planner.TodayWidget} won't be persisted.
+12-28 22:21:36.641   515   543 D AppWidgetServiceImpl: Provider info from ComponentInfo{com.formulasea.planner/com.formulasea.planner.CountdownWidget} won't be persisted.
+12-28 22:21:36.641   515   543 D AppWidgetServiceImpl: Provider info from ComponentInfo{com.formulasea.planner/com.formulasea.planner.TytWidget} won't be persisted.
+12-28 22:21:36.641   515   543 D AppWidgetServiceImpl: Provider info from ComponentInfo{com.formulasea.planner/com.formulasea.planner.WeekWidget} won't be persisted.
+12-28 22:21:36.641   515   543 D AppWidgetServiceImpl: Provider info from ComponentInfo{com.formulasea.planner/com.formulasea.planner.NextWidget} won't be persisted.
+12-28 22:21:36.651   515   543 D AppWidgetServiceImpl: Provider info from ComponentInfo{com.formulasea.planner/com.formulasea.planner.TodayWidget} won't be persisted.
+12-28 22:21:36.651   515   543 D AppWidgetServiceImpl: Provider info from ComponentInfo{com.formulasea.planner/com.formulasea.planner.CountdownWidget} won't be persisted.
+12-28 22:21:36.651   515   543 D AppWidgetServiceImpl: Provider info from ComponentInfo{com.formulasea.planner/com.formulasea.planner.TytWidget} won't be persisted.
+12-28 22:21:36.651   515   543 D AppWidgetServiceImpl: Provider info from ComponentInfo{com.formulasea.planner/com.formulasea.planner.WeekWidget} won't be persisted.
+12-28 22:21:36.651   515   543 D AppWidgetServiceImpl: Provider info from ComponentInfo{com.formulasea.planner/com.formulasea.planner.NextWidget} won't be persisted.
+12-28 22:21:36.818  1039  1039 D CarrierSvcBindHelper: onPackageAdded: com.formulasea.planner
+12-28 22:21:36.833   515  2752 D CoreBackPreview: Window{797c24d u0 com.formulasea.planner/com.formulasea.planner.MainActivity}: Setting back callback OnBackInvokedCallbackInfo{mCallback=android.window.IOnBackInvokedCallback$Stub$Proxy@af8b861, mPriority=0, mIsAnimationCallback=false}
+12-28 22:21:36.946   515   543 D AppWidgetServiceImpl: Provider info from ComponentInfo{com.formulasea.planner/com.formulasea.planner.TodayWidget} won't be persisted.
+12-28 22:21:36.946   515   543 D AppWidgetServiceImpl: Provider info from ComponentInfo{com.formulasea.planner/com.formulasea.planner.CountdownWidget} won't be persisted.
+12-28 22:21:36.946   515   543 D AppWidgetServiceImpl: Provider info from ComponentInfo{com.formulasea.planner/com.formulasea.planner.TytWidget} won't be persisted.
+12-28 22:21:36.946   515   543 D AppWidgetServiceImpl: Provider info from ComponentInfo{com.formulasea.planner/com.formulasea.planner.WeekWidget} won't be persisted.
+12-28 22:21:36.946   515   543 D AppWidgetServiceImpl: Provider info from ComponentInfo{com.formulasea.planner/com.formulasea.planner.NextWidget} won't be persisted.
+12-28 22:21:37.058  1039  1315 D ImsResolver: maybeAddedImsService, packageName: com.formulasea.planner
+12-28 22:21:37.078  1039  1039 D CarrierSvcBindHelper: onPackageModified: com.formulasea.planner
+12-28 22:21:37.211  1039  1315 D ImsResolver: maybeAddedImsService, packageName: com.formulasea.planner
+12-28 22:21:37.239   515   543 D AppWidgetServiceImpl: Provider info from ComponentInfo{com.formulasea.planner/com.formulasea.planner.TodayWidget} won't be persisted.
+12-28 22:21:37.239   515   543 D AppWidgetServiceImpl: Provider info from ComponentInfo{com.formulasea.planner/com.formulasea.planner.CountdownWidget} won't be persisted.
+12-28 22:21:37.239   515   543 D AppWidgetServiceImpl: Provider info from ComponentInfo{com.formulasea.planner/com.formulasea.planner.TytWidget} won't be persisted.
+12-28 22:21:37.239   515   543 D AppWidgetServiceImpl: Provider info from ComponentInfo{com.formulasea.planner/com.formulasea.planner.WeekWidget} won't be persisted.
+12-28 22:21:37.239   515   543 D AppWidgetServiceImpl: Provider info from ComponentInfo{com.formulasea.planner/com.formulasea.planner.NextWidget} won't be persisted.
+12-28 22:21:37.341   515   886 I ImeTracker: com.formulasea.planner:26a697f1: onRequestHide at ORIGIN_SERVER_HIDE_INPUT reason HIDE_UNSPECIFIED_WINDOW
+12-28 22:21:37.341   515   886 I ImeTracker: com.formulasea.planner:26a697f1: onCancelled at PHASE_SERVER_SHOULD_HIDE
+12-28 22:21:37.344   515  1683 D CoreBackPreview: Window{cc3cccb u0 Splash Screen com.formulasea.planner EXITING}: Setting back callback null
+12-28 22:21:37.352   515  2746 W InputManager-JNI: Input channel object 'cc3cccb Splash Screen com.formulasea.planner (client)' was disposed without first being removed with the input manager!
+12-28 22:21:37.480   515   534 I ActivityTaskManager: Displayed com.formulasea.planner/.MainActivity for user 0: +2s361ms
+12-28 22:21:37.480   515   534 I ActivityTaskManager: Fully drawn com.formulasea.planner/.MainActivity: +2s361ms
+12-28 22:21:37.540  1510  1510 I GoogleInputMethodService: GoogleInputMethodService.onStartInput():1877 onStartInput(EditorInfo{inputType=0x0(NULL) imeOptions=0x0 privateImeOptions=null actionName=UNSPECIFIED actionLabel=null actionId=0 initialSelStart=-1 initialSelEnd=-1 initialCapsMode=0x0 hintText=null label=null packageName=com.formulasea.planner fieldId=0 fieldName=null extras=null}, false)
+12-28 22:21:38.137  3033  3033 V ActivityThread: getPackageInfo() caused update to cached ApplicationInfo for package com.formulasea.planner
+12-28 22:21:38.522   515   543 D AppWidgetServiceImpl: Provider info from ComponentInfo{com.formulasea.planner/com.formulasea.planner.TodayWidget} won't be persisted.
+12-28 22:21:38.522   515   543 D AppWidgetServiceImpl: Provider info from ComponentInfo{com.formulasea.planner/com.formulasea.planner.CountdownWidget} won't be persisted.
+12-28 22:21:38.522   515   543 D AppWidgetServiceImpl: Provider info from ComponentInfo{com.formulasea.planner/com.formulasea.planner.TytWidget} won't be persisted.
+12-28 22:21:38.522   515   543 D AppWidgetServiceImpl: Provider info from ComponentInfo{com.formulasea.planner/com.formulasea.planner.WeekWidget} won't be persisted.
+12-28 22:21:38.522   515   543 D AppWidgetServiceImpl: Provider info from ComponentInfo{com.formulasea.planner/com.formulasea.planner.NextWidget} won't be persisted.
+12-28 22:21:39.076  1039  1039 D CarrierSvcBindHelper: onPackageModified: com.formulasea.planner
+12-28 22:21:39.091  1039  1315 D ImsResolver: maybeAddedImsService, packageName: com.formulasea.planner
+12-28 22:21:40.622  1573  1573 I AiAiEcho: AppFetcherImplV2 updateApps package:[com.formulasea.planner], userId:[0], reason:[package is added.].
+12-28 22:21:40.715  1573  1573 I AiAiEcho: AppFetcherImpl onPackageChanged com.formulasea.planner.
+12-28 22:21:40.716  1573  2630 I AiAiEcho: AppIndexer Package:[com.formulasea.planner] UserProfile:[0] Enabled:[true].
+12-28 22:21:40.716  1573  2630 I AiAiEcho: AppFetcherImplV2 updateApps package:[com.formulasea.planner], userId:[0], reason:[package is updated.].
+12-28 22:21:41.633  1573  1573 I AiAiEcho: AppFetcherImpl onPackageChanged com.formulasea.planner.
+12-28 22:21:41.636  1573  2633 I AiAiEcho: AppIndexer Package:[com.formulasea.planner] UserProfile:[0] Enabled:[true].
+12-28 22:21:41.636  1573  2633 I AiAiEcho: AppFetcherImplV2 updateApps package:[com.formulasea.planner], userId:[0], reason:[package is updated.].
+12-28 22:21:42.608  3033  3855 D ProfileInstaller: Installing profile for com.formulasea.planner
+12-28 22:21:43.454  3012  3113 W libc    : Access denied finding property "persist.adb.tls_server.enable"
+12-28 22:21:43.459  3012  3113 W libc    : Access denied finding property "service.adb.tls.port"
+12-28 22:21:44.224  1040  1062 W libc    : Access denied finding property "ro.vendor.aware_available"
+12-28 22:21:44.244  1040  1062 W libc    : Access denied finding property "ro.vendor.aware_available"
+12-28 22:21:45.380  1444  3341 W libc    : Access denied finding property "ro.hardware.chipname"
+12-28 22:21:45.665  1040  1062 W libc    : Access denied finding property "ro.vendor.aware_available"
+12-28 22:21:45.769  1040  1062 W libc    : Access denied finding property "ro.vendor.aware_available"
+12-28 22:21:45.807  1040  1062 W libc    : Access denied finding property "ro.vendor.aware_available"
+12-28 22:21:45.812  1040  1062 W libc    : Access denied finding property "ro.vendor.aware_available"
+12-28 22:21:45.814  1040  1062 W libc    : Access denied finding property "ro.vendor.aware_available"
+12-28 22:21:46.936  3012  3075 W libc    : Access denied finding property "persist.adb.tls_server.enable"
+12-28 22:21:46.936  3012  3075 W libc    : Access denied finding property "service.adb.tls.port"
+12-28 22:21:48.325  3012  3113 W libc    : Access denied finding property "persist.adb.tls_server.enable"
+12-28 22:21:48.333  3012  3113 W libc    : Access denied finding property "service.adb.tls.port"
+12-28 22:21:48.993  3012  3113 W libc    : Access denied finding property "persist.adb.tls_server.enable"
+12-28 22:21:48.993  3012  3113 W libc    : Access denied finding property "service.adb.tls.port"
+12-28 22:21:50.384  3012  4301 W libc    : Access denied finding property "persist.adb.tls_server.enable"
+12-28 22:21:50.384  3012  4301 W libc    : Access denied finding property "service.adb.tls.port"
+12-28 22:21:50.470  1444  2325 I BlockstoreStorage: Clearing Blockstore Data for package com.formulasea.planner [CONTEXT service_id=258 ]
+12-28 22:21:53.713  3012  3113 W libc    : Access denied finding property "persist.adb.tls_server.enable"
+12-28 22:21:53.717  3012  3113 W libc    : Access denied finding property "service.adb.tls.port"
+12-28 22:21:55.861  3012  3075 W libc    : Access denied finding property "persist.adb.tls_server.enable"
+12-28 22:21:55.865  3012  3075 W libc    : Access denied finding property "service.adb.tls.port"
+12-28 22:21:56.234  1040  3952 W libc    : Access denied finding property "ro.vendor.aware_available"
+12-28 22:21:56.320  1040  3952 W libc    : Access denied finding property "ro.vendor.aware_available"
+12-28 22:21:56.340  1040  3952 W libc    : Access denied finding property "ro.vendor.aware_available"
+12-28 22:21:56.473  3012  3075 W libc    : Access denied finding property "persist.adb.tls_server.enable"
+12-28 22:21:56.473  3012  3075 W libc    : Access denied finding property "service.adb.tls.port"
+12-28 22:21:56.555  1444  4507 W libc    : Access denied finding property "ro.hardware.chipname"
+12-28 22:21:57.993  3012  3075 W libc    : Access denied finding property "persist.adb.tls_server.enable"
+12-28 22:21:57.993  3012  3075 W libc    : Access denied finding property "service.adb.tls.port"
+12-28 22:21:58.945  1040  1062 W libc    : Access denied finding property "ro.vendor.aware_available"
+12-28 22:21:58.959  1040  3952 W libc    : Access denied finding property "ro.vendor.aware_available"
+12-28 22:21:59.013  1040  1062 W libc    : Access denied finding property "ro.vendor.aware_available"
+12-28 22:21:59.026  1040  3952 W libc    : Access denied finding property "ro.vendor.aware_available"
+12-28 22:21:59.110  1040  1062 W libc    : Access denied finding property "ro.vendor.aware_available"
+12-28 22:21:59.122  1040  1062 W libc    : Access denied finding property "ro.vendor.aware_available"
+12-28 22:21:59.124  1040  1062 W libc    : Access denied finding property "ro.vendor.aware_available"
+12-28 22:21:59.125  1040  1062 W libc    : Access denied finding property "ro.vendor.aware_available"
+12-28 22:21:59.616  1040  3952 W libc    : Access denied finding property "ro.vendor.aware_available"
+12-28 22:21:59.676  1040  3952 W libc    : Access denied finding property "ro.vendor.aware_available"
+12-28 22:21:59.689  1040  3952 W libc    : Access denied finding property "ro.vendor.aware_available"
+12-28 22:21:59.694  1040  3952 W libc    : Access denied finding property "ro.vendor.aware_available"
+12-28 22:21:59.709  1040  3952 W libc    : Access denied finding property "ro.vendor.aware_available"
+12-28 22:22:03.813  3033  3066 I mulasea.planner: Background concurrent copying GC freed 117172(6719KB) AllocSpace objects, 125(4648KB) LOS objects, 49% free, 2758KB/5517KB, paused 29us,12us total 272.245ms
+12-28 22:22:04.668   515   534 V WindowManager:     info={id=7 t=TO_FRONT f=0x80 trk=0 r=[0@Point(0, 0)] c=[{WCT{RemoteToken{801df4e Task{a10833d #1 type=home}}} m=TO_FRONT f=SHOW_WALLPAPER|MOVE_TO_TOP leash=Surface(name=Task=1)/@0x5148537 sb=Rect(0, 0 - 320, 640) eb=Rect(0, 0 - 320, 640) d=0},{WCT{RemoteToken{9a84850 Task{bba5c97 #8 type=standard I=com.formulasea.planner/.MainActivity}}} m=TO_BACK f=NONE leash=Surface(name=Task=8)/@0xa9e6177 sb=Rect(0, 0 - 320, 640) eb=Rect(0, 0 - 320, 640) d=0},{null m=TO_FRONT f=IS_WALLPAPER leash=Surface(name=WallpaperWindowToken{bed081c token=android.os.Binder@4f91133})/@0xae8f7ad sb=Rect(0, 0 - 320, 640) eb=Rect(0, 0 - 320, 640) d=0}]}
+12-28 22:22:05.543  3012  3099 W libc    : Access denied finding property "persist.adb.tls_server.enable"
+12-28 22:22:05.544  3012  3099 W libc    : Access denied finding property "service.adb.tls.port"
+12-28 22:22:11.801  3012  3075 W libc    : Access denied finding property "persist.adb.tls_server.enable"
+12-28 22:22:11.801  3012  3075 W libc    : Access denied finding property "service.adb.tls.port"
+12-28 22:22:12.337   515   534 V WindowManager:     info={id=8 t=TO_FRONT f=0x80 trk=0 r=[0@Point(0, 0)] c=[{WCT{RemoteToken{801df4e Task{a10833d #1 type=home}}} m=TO_FRONT f=SHOW_WALLPAPER|MOVE_TO_TOP leash=Surface(name=Task=1)/@0x5148537 sb=Rect(0, 0 - 320, 640) eb=Rect(0, 0 - 320, 640) d=0},{WCT{RemoteToken{9a84850 Task{bba5c97 #8 type=standard I=com.formulasea.planner/.MainActivity}}} m=TO_BACK f=NONE leash=Surface(name=Task=8)/@0xa9e6177 sb=Rect(0, 0 - 320, 640) eb=Rect(0, 0 - 320, 640) d=0},{null m=TO_FRONT f=IS_WALLPAPER leash=Surface(name=WallpaperWindowToken{bed081c token=android.os.Binder@4f91133})/@0xae8f7ad sb=Rect(0, 0 - 320, 640) eb=Rect(0, 0 - 320, 640) d=0}]}
