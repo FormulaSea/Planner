@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-12-21T19:00:00+03:00",
+  "updated": "2026-12-29T02:10:00+03:00",
   "days": [
     {
       "date": "2026-12-07",
@@ -14,75 +14,112 @@
       ]
     },
     {
-      "date": "2026-12-21",
+      "date": "2026-12-29",
       "tasks": [
         {
-          "id": "2026-12-21#1",
-          "title": "Kimya: yarınki lab için hazırlık",
-          "detail": "Adım adım yöntem (kısa liste), malzeme listesi, boş ham veri tablosu (sıcaklık, kütle/hacim, ± belirsizlik). Telefona ya da kâğıda, laba götür.",
+          "id": "2026-12-29#1",
+          "title": "Lab: 25 ve 30 °C",
+          "detail": "Doygun çözelti, dengeye bırak, süz, titre. Sıcaklık, hacimler, ± belirsizlik anında tabloya; fotoğraf çek.",
+          "subject": "Kimya"
+        },
+        {
+          "id": "2026-12-29#2",
+          "title": "Fizik D.4 · İndüksiyon",
+          "detail": "Faraday, Lenz, akı; ders kitabı soruları. EE teorisiyle aynı konu.",
+          "subject": "Fizik"
+        }
+      ],
+      "note": "Her gün 20 dk integral (12 Ocak'a kadar)."
+    },
+    {
+      "date": "2026-12-30",
+      "tasks": [
+        {
+          "id": "2026-12-30#1",
+          "title": "Lab: 10, 15, 20 °C",
+          "detail": "Buz banyosu; her sıcaklıkta en az 3 tekrar. Beklerken Felsefe/Tarih okuması.",
           "subject": "Kimya"
         }
-      ]
+      ],
+      "note": "Her gün 20 dk integral (12 Ocak'a kadar)."
     },
     {
-      "date": "2026-12-22",
+      "date": "2026-12-31",
       "tasks": [
         {
-          "id": "2026-12-22#1",
-          "title": "Kimya lab: veri toplamaya başla",
-          "detail": "Tuz hazırsa ilk sıcaklık serisi; değilse Ca(IO₃)₂'yi çöktür, yıka, kurut. Her ölçümü anında tabloya yaz, fotoğraf çek, gözlemleri not al.",
+          "id": "2026-12-31#1",
+          "title": "Kimya R3 tekrarı",
+          "detail": "Asit-baz ve redoks. Pazar S1–S3 tekrarı yapılmadıysa önce o, R3 4 Ocak'a kayar.",
           "subject": "Kimya"
         }
-      ]
+      ],
+      "note": "Her gün 20 dk integral (12 Ocak'a kadar). Yılbaşı akşamı boş."
     },
     {
-      "date": "2026-12-23",
+      "date": "2027-01-01",
       "tasks": [
         {
-          "id": "2026-12-23#1",
-          "title": "EE ara refleksiyonunu yaz ve gönder",
-          "detail": "Teslim 25 Ara. Nerede olduğun (teori: akı → Faraday), seni ne zorladı, sıradaki adım (ölçüm düzeneği). ~150 kelime, Selman hocaya / Toddle'a.",
-          "subject": "EE"
+          "id": "2027-01-01#1",
+          "title": "Fizik: süreli karışık set D.1–D.4",
+          "detail": "Süre tut, yanlışları işaretle.",
+          "subject": "Fizik"
+        },
+        {
+          "id": "2027-01-01#2",
+          "title": "Kimya R1, R2 tekrarı",
+          "detail": "Enerjetik ve kinetik/denge; zayıf noktalar listesi.",
+          "subject": "Kimya"
+        },
+        {
+          "id": "2027-01-01#3",
+          "title": "Kimya IA: 10–30 °C grafik ve analiz",
+          "detail": "ln Ksp – 1/T grafiği (van't Hoff), eğimden ΔH.",
+          "subject": "Kimya"
         }
-      ]
+      ],
+      "note": "Tatil. Her gün 20 dk integral (12 Ocak'a kadar)."
     },
     {
-      "date": "2026-12-24",
+      "date": "2027-01-02",
       "tasks": [
         {
-          "id": "2026-12-24#1",
-          "title": "Matematik IA: hocanın düzen istekleri",
-          "detail": "Kapak, içindekiler, giriş 3. sayfadan. Sadece düzen; çizimler ve z bölümü gelecek hafta.",
+          "id": "2027-01-02#1",
+          "title": "Fizik zayıf noktalar",
+          "detail": "Cuma setindeki yanlışlar.",
+          "subject": "Fizik"
+        },
+        {
+          "id": "2027-01-02#2",
+          "title": "Matematik: L'Hôpital + değişim oranları",
+          "detail": "Kısa tekrar ve 10 soru.",
           "subject": "Matematik AA"
+        },
+        {
+          "id": "2027-01-02#3",
+          "title": "Tarih",
+          "detail": "Sınav konuları, okuma.",
+          "subject": "Tarih"
         }
-      ]
+      ],
+      "note": "TYT 40 + 20 isteğe bağlı"
     },
     {
-      "date": "2026-12-25",
-      "tasks": [],
-      "note": "Boş akşam · EE refleksiyonu gitmediyse bugün son gün"
-    },
-    {
-      "date": "2026-12-26",
+      "date": "2027-01-03",
       "tasks": [
         {
-          "id": "2026-12-26#1",
-          "title": "Yazılılar: konu listesi",
-          "detail": "Okul sınavları ~2 hafta içinde. Her ders için kapsamı yaz (hocalara sor), en zayıf 3 konuyu işaretle. TYT 40 + 20.",
-          "subject": "Yazılılar"
-        }
-      ]
-    },
-    {
-      "date": "2026-12-27",
-      "tasks": [
+          "id": "2027-01-03#1",
+          "title": "Fizik final tekrarı",
+          "detail": "D.1–D.4 formül kartları, önemli soru tipleri. 22:00'de bitir.",
+          "subject": "Fizik"
+        },
         {
-          "id": "2026-12-27#1",
-          "title": "Kimya IA: ham verileri işle",
-          "detail": "Lab verilerini temiz tabloya geçir, belirsizlikleri ekle, ilk grafiği çiz; eksik sıcaklıkları ve sonraki lab gününü yaz. Akşam 15 dk: sınav haftası planı.",
-          "subject": "Kimya"
+          "id": "2027-01-03#2",
+          "title": "Felsefe final tekrarı",
+          "detail": "Kısa, 45 dk.",
+          "subject": "Felsefe"
         }
-      ]
+      ],
+      "note": "Yarın Felsefe (3) ve Fizik (4)"
     }
   ],
   "pieces": [
@@ -91,8 +128,8 @@
       "name": "Kimya IA",
       "subject": "Kimya",
       "icon": "chemistry",
-      "state": "Giriş yazıldı; malzemeler hazır, lab 22 Ara'da başlıyor",
-      "next": "Lab: veri toplama",
+      "state": "Ana tuz yapıldı; 10–30 °C ölçümleri bu hafta",
+      "next": "Lab: 25–30 °C (Sal), 10–20 °C (Çar)",
       "parked": false
     },
     {
@@ -100,9 +137,9 @@
       "name": "Matematik IA",
       "subject": "Matematik AA",
       "icon": "math",
-      "state": "Giriş taslağı; hoca geri bildirimi 21 Ara",
-      "next": "Kapak/içindekiler (Per), çizimler ve z bölümü sonra",
-      "parked": false
+      "state": "Giriş taslağı; hoca geri bildirimi alındı",
+      "next": "15 Ocak'a kadar park",
+      "parked": true
     },
     {
       "id": "ee",
@@ -110,7 +147,7 @@
       "subject": "Fizik",
       "icon": "physics",
       "state": "Komite sunumu yapıldı; teoride akı bitti",
-      "next": "Ara refleksiyon (25 Ara'ya kadar)",
+      "next": "Sınavlardan sonra: ölçüm düzeneği",
       "parked": false
     },
     {
@@ -134,18 +171,31 @@
   ],
   "deadlines": [
     {
-      "id": "ee-reflection",
-      "title": "EE ara refleksiyon",
-      "start": "2026-12-21",
-      "end": "2026-12-25",
+      "id": "exam-fizik",
+      "title": "Fizik yazılı (D.1–D.4)",
+      "start": "2027-01-04",
+      "end": "2027-01-04",
+      "hot": true
+    },
+    {
+      "id": "exam-kimya",
+      "title": "Kimya yazılı",
+      "start": "2027-01-07",
+      "end": "2027-01-07",
+      "hot": true
+    },
+    {
+      "id": "exam-mat",
+      "title": "Matematik yazılı (integral, değişim oranı, L'Hôpital)",
+      "start": "2027-01-12",
+      "end": "2027-01-12",
       "hot": true
     },
     {
       "id": "school-exams",
-      "title": "2. yazılılar (takvim bekleniyor)",
+      "title": "2. yazılılar",
       "start": "2027-01-04",
-      "end": "2027-01-15",
-      "label": "Ocak başı?"
+      "end": "2027-01-14"
     },
     {
       "id": "chem-ia-final",
