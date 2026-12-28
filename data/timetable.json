@@ -1,1 +1,92 @@
-{"days": {}, "hours": {}}
+{
+  "source": "11A Ders Programı (23.11.2026), okul + kurs",
+  "days": {
+    "1": [
+      "Türk Dili ve Edebiyatı",
+      "Türk Dili ve Edebiyatı",
+      "Fizik",
+      "Fizik",
+      "Kimya",
+      "Kimya",
+      "Fizik",
+      "Fizik",
+      "Fizik"
+    ],
+    "2": [
+      "İngilizce",
+      "Kur'an-ı Kerim",
+      "Kimya",
+      "İngilizce",
+      "Felsefe",
+      "Hitabet",
+      "Matematik",
+      "Matematik",
+      "Felsefe"
+    ],
+    "3": [
+      "Hitabet",
+      "Kur'an-ı Kerim",
+      "Kimya",
+      "Tefsir",
+      "Küresel Politika",
+      "Küresel Politika",
+      "İngilizce",
+      "Tarih",
+      "Mesleki Arapça",
+      "Kurs · Türkçe"
+    ],
+    "4": [
+      "İngilizce",
+      "Tefsir",
+      "Matematik",
+      "Matematik",
+      "Küresel Politika",
+      "Küresel Politika",
+      "Türk Dili ve Edebiyatı",
+      "Türk Dili ve Edebiyatı",
+      "Beden / Sanat / Müzik",
+      "Kurs · Geometri",
+      "Kurs · Tarih",
+      "Kurs · Coğrafya"
+    ],
+    "5": [
+      "Türk Dili ve Edebiyatı",
+      "İngilizce",
+      "Matematik",
+      "Matematik",
+      "İngilizce",
+      "Tarih",
+      "Akaid",
+      "Kur'an-ı Kerim",
+      "Mesleki Arapça",
+      "Kurs · Kimya",
+      "Kurs · Matematik",
+      "Kurs · Geometri"
+    ],
+    "6": [
+      "Kurs · Fizik",
+      "Kurs · Fizik",
+      "Kurs · Matematik",
+      "Kurs · Matematik",
+      "Kurs · Kimya",
+      "Kurs · Biyoloji",
+      "Kurs · Biyoloji"
+    ]
+  },
+  "hours": {
+    "Matematik": 6,
+    "İngilizce": 6,
+    "Fizik": 5,
+    "Türk Dili ve Edebiyatı": 5,
+    "Kimya": 4,
+    "Küresel Politika": 4,
+    "Kur'an-ı Kerim": 3,
+    "Hitabet": 2,
+    "Felsefe": 2,
+    "Tefsir": 2,
+    "Tarih": 2,
+    "Mesleki Arapça": 2,
+    "Akaid": 1,
+    "Beden / Sanat / Müzik": 1
+  }
+}
