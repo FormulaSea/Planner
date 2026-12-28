@@ -323,7 +323,8 @@ class _Segments extends StatelessWidget {
     final c = PC.of(context);
     return Container(
       padding: const EdgeInsets.all(3),
-      decoration: BoxDecoration(color: c.surface2, borderRadius: BorderRadius.circular(11)),
+      decoration: BoxDecoration(
+          color: c.surface2, borderRadius: BorderRadius.circular(10), border: Border.all(color: c.line)),
       child: Row(
         children: [
           for (var i = 0; i < _tabs.length; i++)
@@ -333,19 +334,18 @@ class _Segments extends StatelessWidget {
                 onTap: () => onTap(i),
                 child: AnimatedContainer(
                   duration: const Duration(milliseconds: 160),
-                  padding: const EdgeInsets.symmetric(vertical: 8),
+                  height: 30,
                   decoration: BoxDecoration(
-                    color: i == index ? c.bg : Colors.transparent,
-                    borderRadius: BorderRadius.circular(8),
-                    boxShadow: i == index
-                        ? [BoxShadow(color: Colors.black.withValues(alpha: 0.08), blurRadius: 6, offset: const Offset(0, 1))]
+                    color: i == index ? (c.dark ? Color.lerp(c.surface2, c.ink, 0.16) : c.paper) : Colors.transparent,
+                    borderRadius: BorderRadius.circular(7),
+                    boxShadow: i == index && !c.dark
+                        ? [BoxShadow(color: Colors.black.withValues(alpha: 0.12), blurRadius: 2, offset: const Offset(0, 1))]
                         : null,
                   ),
                   alignment: Alignment.center,
                   child: Text(
                     _tabs[i],
-                    style: T.body(context,
-                        size: 13, weight: i == index ? FontWeight.w600 : FontWeight.w400, color: i == index ? c.ink : c.sl),
+                    style: T.body(context, size: 12, weight: FontWeight.w600, color: i == index ? c.ink : c.muted),
                   ),
                 ),
               ),
@@ -618,9 +618,8 @@ class _FreshCard extends StatelessWidget {
       width: 150,
       padding: const EdgeInsets.fromLTRB(12, 10, 12, 10),
       decoration: BoxDecoration(
-        color: c.paper,
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: c.accent.withValues(alpha: 0.5)),
+        color: c.accentSoft,
+        borderRadius: BorderRadius.circular(14),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,

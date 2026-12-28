@@ -202,6 +202,7 @@ class Settings {
   bool carryOver;
   String theme; // light | ivory | midnight | plum
   String widgetTheme; // 'app' or a theme name
+  String accent; // clay | crimson | blue | violet | teal | amber
   Reminders reminders;
   String repo;
   String branch;
@@ -213,6 +214,7 @@ class Settings {
     this.carryOver = true,
     this.theme = 'midnight',
     this.widgetTheme = 'app',
+    this.accent = 'clay',
     Reminders? reminders,
     this.repo = 'FormulaSea/Planner',
     this.branch = 'main',
@@ -250,6 +252,7 @@ class Settings {
       carryOver: _bool(j['carryOver'], d.carryOver),
       theme: _str(j['theme'], d.theme),
       widgetTheme: _str(j['widgetTheme'], d.widgetTheme),
+      accent: _str(j['accent'], d.accent),
       reminders: j['reminders'] is Map ? Reminders.fromJson(_map(j['reminders'])) : Reminders(),
       repo: _str(j['repo'], d.repo),
       branch: _str(j['branch'], d.branch),
@@ -263,6 +266,7 @@ class Settings {
         'carryOver': carryOver,
         'theme': theme,
         'widgetTheme': widgetTheme,
+        'accent': accent,
         'reminders': reminders.toJson(),
         'repo': repo,
         'branch': branch,

@@ -1,7 +1,7 @@
 name: planner
 description: Planner — Kerem'in haftalık planı, günlük minimumlar, IA ve teslim takvimi.
 publish_to: "none"
-version: 0.5.2+502
+version: 0.6.0+600
 
 environment:
   sdk: ">=3.4.0 <4.0.0"

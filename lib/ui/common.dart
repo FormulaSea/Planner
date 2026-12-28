@@ -8,8 +8,7 @@ class Kicker extends StatelessWidget {
   final Color? color;
   const Kicker(this.text, {super.key, this.color});
   @override
-  Widget build(BuildContext context) =>
-      Text(trUpper(text), style: T.kicker(context).copyWith(color: color));
+  Widget build(BuildContext context) => Text(text, style: T.kicker(context).copyWith(color: color));
 }
 
 /// Turkish upper case: i → İ, ı → I.
@@ -24,7 +23,7 @@ class PageHeader extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Padding(
-      padding: const EdgeInsets.only(bottom: 18),
+      padding: const EdgeInsets.only(bottom: 20),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.end,
         children: [
@@ -32,9 +31,9 @@ class PageHeader extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Kicker(kicker),
-                const SizedBox(height: 6),
-                Text(title, style: T.display(context, size: 32)),
+                Text(kicker, style: T.body(context, color: PC.of(context).muted)),
+                const SizedBox(height: 2),
+                Text(title, style: T.display(context, size: 34)),
               ],
             ),
           ),
@@ -45,7 +44,7 @@ class PageHeader extends StatelessWidget {
   }
 }
 
-/// A section: 1px ink rule on top, display title, no box.
+/// A section: a white paper card with one hairline, flat at rest (General Academic).
 class Section extends StatelessWidget {
   final String title;
   final String? aside;
@@ -57,25 +56,36 @@ class Section extends StatelessWidget {
   Widget build(BuildContext context) {
     final c = PC.of(context);
     return Container(
-      margin: const EdgeInsets.only(bottom: 22),
-      padding: const EdgeInsets.only(top: 10),
-      decoration: BoxDecoration(border: Border(top: BorderSide(color: c.ink, width: 1))),
+      width: double.infinity,
+      margin: const EdgeInsets.only(bottom: 14),
+      padding: const EdgeInsets.fromLTRB(18, 14, 18, 12),
+      decoration: BoxDecoration(
+        color: c.paper,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: c.line),
+      ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.center,
-            children: [
-              Text(title, style: T.display(context, size: 19)),
-              if (aside != null) ...[
-                const SizedBox(width: 8),
-                Text(aside!, style: T.body(context, size: 12.5, color: c.muted)),
+          ConstrainedBox(
+            constraints: const BoxConstraints(minHeight: 32),
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.center,
+              children: [
+                Flexible(child: Text(title, style: T.display(context, size: 20))),
+                if (aside != null) ...[
+                  const SizedBox(width: 10),
+                  Flexible(
+                    child: Text(aside!,
+                        maxLines: 1, overflow: TextOverflow.ellipsis, style: T.body(context, size: 12, color: c.muted)),
+                  ),
+                ],
+                const Spacer(),
+                if (action != null) action!,
               ],
-              const Spacer(),
-              if (action != null) action!,
-            ],
+            ),
           ),
-          const SizedBox(height: 4),
+          const SizedBox(height: 2),
           child,
         ],
       ),
@@ -114,12 +124,12 @@ class Track extends StatelessWidget {
   Widget build(BuildContext context) {
     final c = PC.of(context);
     return ClipRRect(
-      borderRadius: BorderRadius.circular(2),
+      borderRadius: BorderRadius.circular(10),
       child: SizedBox(
-        height: 4,
+        height: 6,
         child: Stack(
           children: [
-            Container(color: c.line),
+            Container(color: c.surface2),
             FractionallySizedBox(
               widthFactor: value.clamp(0.0, 1.0),
               child: Container(color: color ?? c.ink),
@@ -290,8 +300,8 @@ class GhostButton extends StatelessWidget {
         borderRadius: BorderRadius.circular(8),
         onTap: onTap,
         child: Container(
-          height: 34,
-          padding: const EdgeInsets.symmetric(horizontal: 12),
+          height: 36,
+          padding: const EdgeInsets.symmetric(horizontal: 14),
           decoration: soft
               ? null
               : BoxDecoration(borderRadius: BorderRadius.circular(8), border: Border.all(color: c.line2)),
@@ -299,7 +309,7 @@ class GhostButton extends StatelessWidget {
             mainAxisSize: MainAxisSize.min,
             children: [
               if (icon != null) ...[Icon(icon, size: 16, color: c.ink), const SizedBox(width: 6)],
-              Text(label, style: T.body(context, size: 13, weight: FontWeight.w500)),
+              Text(label, style: T.body(context, size: 14, weight: FontWeight.w500)),
             ],
           ),
         ),

@@ -434,6 +434,11 @@ class AppState extends ChangeNotifier {
     _changed(push: false);
   }
 
+  void setAccent(String v) {
+    settings.accent = v;
+    _changed(push: false);
+  }
+
   void setWidgetTheme(String v) {
     settings.widgetTheme = v;
     _changed(push: false);

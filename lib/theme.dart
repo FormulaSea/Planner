@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 
-/// General Academic colours (Midnight and Light themes, Clay accent).
+/// General Academic colours (29 Dec 2026): four themes, six accents.
 @immutable
 class PC extends ThemeExtension<PC> {
   final Color bg, surface2, paper, line, line2, ink, ink2, muted, sl;
@@ -132,7 +132,46 @@ class PC extends ThemeExtension<PC> {
   static const all = [light, ivory, midnight, plum];
   static const labels = {'light': 'Light', 'ivory': 'Ivory', 'midnight': 'Midnight', 'plum': 'Plum'};
 
-  static PC byName(String n) => all.firstWhere((t) => t.name == n, orElse: () => midnight);
+  static PC byName(String n, {String accent = 'clay'}) =>
+      all.firstWhere((t) => t.name == n, orElse: () => midnight).withAccent(accent);
+
+  /// The accent picker: (light, ivory, midnight, plum) per accent.
+  static const accents = <String, List<int>>{
+    'clay': [0xFFC4410C, 0xFFB4471B, 0xFFF0894A, 0xFFF4A27A],
+    'crimson': [0xFFB4233C, 0xFFA3263A, 0xFFFF8FA3, 0xFFFF8FB0],
+    'blue': [0xFF2456C7, 0xFF245BB8, 0xFF7FA8FF, 0xFF8DB0FF],
+    'violet': [0xFF6B3FC2, 0xFF663DB0, 0xFFB9A0FF, 0xFFD7A6FF],
+    'teal': [0xFF0E7480, 0xFF0B6B75, 0xFF4CC9C0, 0xFF5FD0C0],
+    'amber': [0xFF8A5A00, 0xFF7E5300, 0xFFE8C25A, 0xFFEBC866],
+  };
+  static const accentLabels = {
+    'clay': ('Kil', 'Köz'),
+    'crimson': ('Kızıl', 'Gül'),
+    'blue': ('Mavi', 'Gök'),
+    'violet': ('Mor', 'Leylak'),
+    'teal': ('Turkuaz', 'Nane'),
+    'amber': ('Kehribar', 'Altın'),
+  };
+
+  Color accentFor(String key) {
+    final v = accents[key] ?? accents['clay']!;
+    return Color(v[const ['light', 'ivory', 'midnight', 'plum'].indexOf(name).clamp(0, 3)]);
+  }
+
+  PC withAccent(String key) {
+    if (key == 'clay' || !accents.containsKey(key)) return this;
+    final a = accentFor(key);
+    return PC(
+      bg: bg, surface2: surface2, paper: paper, line: line, line2: line2, ink: ink, ink2: ink2, muted: muted, sl: sl,
+      accent: a,
+      accentSoft: Color.lerp(paper, a, dark ? 0.18 : 0.12)!,
+      onPrimary: onPrimary, ok: ok, okSoft: okSoft, warn: warn, bad: bad,
+      mica2: mica2, mica3: mica3, mica4: mica4, dark: dark, name: name,
+    );
+  }
+
+  /// Kickers: the accent mixed 72% into ink.
+  Color get kicker => Color.lerp(ink, accent, 0.72)!;
 
   static PC of(BuildContext context) => Theme.of(context).extension<PC>()!;
 
@@ -143,32 +182,49 @@ class PC extends ThemeExtension<PC> {
   PC lerp(ThemeExtension<PC>? other, double t) => (other is PC && t >= 0.5) ? other : this;
 }
 
+/// Type: Inter everywhere, six sizes (12, 14, 16, 20, 28, 34), JetBrains Mono for counts.
 class T {
-  static TextStyle display(BuildContext c, {double size = 30, Color? color, FontWeight weight = FontWeight.w500}) =>
-      TextStyle(
-        fontFamily: 'InterTight',
-        fontSize: size,
-        fontWeight: weight,
-        letterSpacing: -0.022 * size,
-        height: 1.12,
-        color: color ?? PC.of(c).ink,
-      );
+  static const sizes = [12.0, 14.0, 16.0, 20.0, 28.0, 34.0];
+
+  /// Snaps any requested size to the six sizes of the system.
+  static double snap(double s) {
+    var best = sizes.first;
+    for (final x in sizes) {
+      if ((x - s).abs() < (best - s).abs()) best = x;
+    }
+    return best;
+  }
+
+  static TextStyle display(BuildContext c, {double size = 28, Color? color, FontWeight weight = FontWeight.w500}) {
+    final s = snap(size);
+    return TextStyle(
+      fontFamily: 'Inter',
+      fontSize: s,
+      fontWeight: s >= 34 ? FontWeight.w600 : weight,
+      letterSpacing: s >= 20 ? -0.02 * s : -0.01 * s,
+      height: s >= 28 ? 1.12 : 1.2,
+      color: color ?? PC.of(c).ink,
+      fontFeatures: const [FontFeature.tabularFigures()],
+    );
+  }
 
   static TextStyle body(BuildContext c,
-          {double size = 14.5, Color? color, FontWeight weight = FontWeight.w400, double height = 1.4}) =>
-      TextStyle(fontFamily: 'Inter', fontSize: size, fontWeight: weight, height: height, color: color ?? PC.of(c).ink);
+          {double size = 14, Color? color, FontWeight weight = FontWeight.w400, double height = 1.45}) =>
+      TextStyle(
+          fontFamily: 'Inter', fontSize: snap(size), fontWeight: weight, height: height, color: color ?? PC.of(c).ink);
 
-  static TextStyle mono(BuildContext c, {double size = 11.5, Color? color, FontWeight weight = FontWeight.w500}) =>
-      TextStyle(fontFamily: 'JetBrainsMono', fontSize: size, fontWeight: weight, color: color ?? PC.of(c).muted);
-
-  /// The only uppercase text in the system.
-  static TextStyle kicker(BuildContext c) => TextStyle(
+  static TextStyle mono(BuildContext c, {double size = 12, Color? color, FontWeight weight = FontWeight.w500}) =>
+      TextStyle(
         fontFamily: 'JetBrainsMono',
-        fontSize: 11.5,
-        fontWeight: FontWeight.w500,
-        letterSpacing: 0.5,
-        color: PC.of(c).accent,
+        fontSize: snap(size),
+        fontWeight: weight,
+        color: color ?? PC.of(c).muted,
+        fontFeatures: const [FontFeature.tabularFigures()],
       );
+
+  /// The small line above a title: sentence case, 14/600, accent mixed into ink.
+  static TextStyle kicker(BuildContext c) =>
+      TextStyle(fontFamily: 'Inter', fontSize: 14, fontWeight: FontWeight.w600, height: 1.45, color: PC.of(c).kicker);
 }
 
 ThemeData buildTheme(PC c) {
@@ -202,6 +258,7 @@ ThemeData buildTheme(PC c) {
       behavior: SnackBarBehavior.floating,
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
     ),
+    dividerTheme: DividerThemeData(color: c.line, thickness: 1, space: 1),
     switchTheme: SwitchThemeData(
       thumbColor: WidgetStatePropertyAll(c.bg),
       trackColor: WidgetStateProperty.resolveWith((s) => s.contains(WidgetState.selected) ? c.ink : c.line2),

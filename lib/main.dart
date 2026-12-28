@@ -61,7 +61,8 @@ class PlannerApp extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = context.select<AppState, String>((s) => s.settings.theme);
-    final pc = PC.byName(theme);
+    final accent = context.select<AppState, String>((s) => s.settings.accent);
+    final pc = PC.byName(theme, accent: accent);
     return MaterialApp(
       title: 'Planner',
       debugShowCheckedModeBanner: false,
@@ -172,23 +173,31 @@ class _TabBar extends StatelessWidget {
             children: [
               for (var i = 0; i < _items.length; i++)
                 Expanded(
-                  child: InkWell(
-                    onTap: () {
-                      HapticFeedback.selectionClick();
-                      onTap(i);
-                    },
-                    child: Column(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: [
-                        Icon(i == index ? _items[i].$2 : _items[i].$1, size: 22, color: i == index ? c.ink : c.sl),
-                        const SizedBox(height: 4),
-                        Text(
-                          _items[i].$3,
-                          style: T.body(context,
-                              size: 11, color: i == index ? c.ink : c.sl,
-                              weight: i == index ? FontWeight.w600 : FontWeight.w500),
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 2, vertical: 5),
+                    child: Material(
+                      color: i == index ? c.surface2 : Colors.transparent,
+                      borderRadius: BorderRadius.circular(10),
+                      child: InkWell(
+                        borderRadius: BorderRadius.circular(10),
+                        onTap: () {
+                          HapticFeedback.selectionClick();
+                          onTap(i);
+                        },
+                        child: Column(
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          children: [
+                            Icon(i == index ? _items[i].$2 : _items[i].$1, size: 20, color: i == index ? c.ink : c.sl),
+                            const SizedBox(height: 4),
+                            Text(
+                              _items[i].$3,
+                              style: T.body(context,
+                                  size: 12, height: 1.15, color: i == index ? c.ink : c.sl,
+                                  weight: i == index ? FontWeight.w600 : FontWeight.w500),
+                            ),
+                          ],
                         ),
-                      ],
+                      ),
                     ),
                   ),
                 ),

@@ -114,6 +114,22 @@ class SettingsScreen extends StatelessWidget {
                 ],
               ),
               const SizedBox(height: 16),
+              Text('Vurgu rengi', style: T.body(context, size: 12, color: c.muted)),
+              const SizedBox(height: 8),
+              Row(
+                children: [
+                  for (final k in PC.accents.keys)
+                    Expanded(
+                      child: _AccentDot(
+                        color: PC.byName(s.settings.theme).accentFor(k),
+                        label: c.dark ? PC.accentLabels[k]!.$2 : PC.accentLabels[k]!.$1,
+                        selected: s.settings.accent == k,
+                        onTap: () => s.setAccent(k),
+                      ),
+                    ),
+                ],
+              ),
+              const SizedBox(height: 16),
               Text('Widget teması', style: T.body(context, size: 12.5, color: c.muted)),
               const SizedBox(height: 6),
               Wrap(
@@ -601,6 +617,47 @@ class _ReminderRow extends StatelessWidget {
           if (time != null && on) ...[time!, const SizedBox(width: 8)],
           Switch(value: on, onChanged: onChanged),
         ],
+      ),
+    );
+  }
+}
+
+/// One accent of the picker: a dot with an ink ring when chosen.
+class _AccentDot extends StatelessWidget {
+  final Color color;
+  final String label;
+  final bool selected;
+  final VoidCallback onTap;
+  const _AccentDot({required this.color, required this.label, required this.selected, required this.onTap});
+
+  @override
+  Widget build(BuildContext context) {
+    final c = PC.of(context);
+    return InkWell(
+      borderRadius: BorderRadius.circular(10),
+      onTap: onTap,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(vertical: 6),
+        child: Column(
+          children: [
+            Container(
+              width: 30,
+              height: 30,
+              padding: const EdgeInsets.all(3),
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                border: Border.all(color: selected ? c.ink : Colors.transparent, width: 2),
+              ),
+              child: Container(decoration: BoxDecoration(color: color, shape: BoxShape.circle)),
+            ),
+            const SizedBox(height: 4),
+            Text(label,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: T.body(context, size: 12, color: selected ? c.ink : c.muted,
+                    weight: selected ? FontWeight.w600 : FontWeight.w400)),
+          ],
+        ),
       ),
     );
   }
