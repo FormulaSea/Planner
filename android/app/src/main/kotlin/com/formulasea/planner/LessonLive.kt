@@ -157,7 +157,7 @@ object LessonLive {
                 st.now.end,
                 short(st.now.name),
             )
-            is State.Break -> Quad("Teneffüs", "Sıradaki: ${st.next.name} · ${hm(st.next.start)}", st.next.start, short(st.next.name))
+            is State.Break -> Quad(if (st.next.start - st.prevEnd >= 30) "Öğle arası" else "Teneffüs", "Sıradaki: ${st.next.name} · ${hm(st.next.start)}", st.next.start, short(st.next.name))
             State.None -> Quad("", "", 0, "")
         }
         val b = Notification.Builder(ctx, CHANNEL)
