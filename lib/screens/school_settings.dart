@@ -483,7 +483,12 @@ class _LiveStatusState extends State<_LiveStatus> with WidgetsBindingObserver {
     final s = context.read<SchoolStore>();
     final n = await s.notificationsAllowed();
     final l = await s.canPromote();
-    if (mounted) setState(() => (_notes, _live) = (n, l));
+    if (mounted) {
+      setState(() {
+        _notes = n;
+        _live = l;
+      });
+    }
   }
 
   @override
