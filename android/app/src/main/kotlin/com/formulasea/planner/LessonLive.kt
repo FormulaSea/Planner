@@ -196,6 +196,42 @@ object LessonLive {
         return b.build()
     }
 
+    /**
+     * A 5-minute sample Live Update, so the system lists Planner among the apps
+     * with live notifications (One UI shows an app there only after it posted one).
+     */
+    fun test(ctx: Context) {
+        ensureChannel(ctx)
+        val cal = Calendar.getInstance()
+        val nowMin = cal.get(Calendar.HOUR_OF_DAY) * 60 + cal.get(Calendar.MINUTE)
+        val today = ((cal.get(Calendar.DAY_OF_WEEK) + 5) % 7) + 1
+        val slots = day(ctx, today).ifEmpty { day(ctx, 1) }
+        val name = slots.firstOrNull { it.end > nowMin }?.name ?: slots.firstOrNull()?.name ?: "Matematik"
+        val demo = Slot(1, name, nowMin, nowMin + 5)
+        val n = build(ctx, State.InLesson(demo, null), listOf(demo), cal)
+        val b = Notification.Builder.recoverBuilder(ctx, n)
+            .setContentTitle("Deneme · $name")
+            .setContentText("Planner ders akışı böyle görünecek · 5 dk")
+            .setTimeoutAfter(5 * 60_000L)
+        ctx.getSystemService(NotificationManager::class.java).notify(NOTE_ID, b.build())
+    }
+
+    fun openPromotionSettings(ctx: Context) {
+        val tries = listOf(
+            Intent("android.settings.APP_NOTIFICATION_PROMOTION_SETTINGS"),
+            Intent(android.provider.Settings.ACTION_APP_NOTIFICATION_SETTINGS),
+        )
+        for (i in tries) {
+            i.putExtra(android.provider.Settings.EXTRA_APP_PACKAGE, ctx.packageName)
+            i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            try {
+                ctx.startActivity(i)
+                return
+            } catch (e: Exception) {
+            }
+        }
+    }
+
     private data class Quad(val a: String, val b: String, val c: Int, val d: String)
 
     /** Wakes up at the next bell (or at 50 minutes before the first lesson, or tomorrow). */

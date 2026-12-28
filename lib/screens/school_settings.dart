@@ -130,6 +130,9 @@ class SchoolSettingsScreen extends StatelessWidget {
                                 : 'Şu anki ders ve bitimine kalan süre; teneffüste sıradaki ders'),
                         Switch(value: s.lockScreenLessons, onChanged: s.setLockScreenLessons),
                       ),
+                      const _LiveStatus(),
+                      row('Now Bar\'da dene', '5 dakikalık örnek kart gönderir; Planner bundan sonra Now Bar ayarlarında görünür',
+                          Icon(Icons.play_arrow_rounded, color: c.sl), onTap: s.testLockScreen),
                       row('Programı kilit ekranı görünümünde aç', 'Now Bar kartına dokununca açılan sayfa',
                           Icon(Icons.chevron_right_rounded, color: c.muted),
                           onTap: s.openLockScreenTimetable),
@@ -442,6 +445,70 @@ class _StatusSection extends StatelessWidget {
               ),
           ],
         ],
+      ),
+    );
+  }
+}
+
+/// Whether Android lets Planner post notifications and Live Updates; tap to fix.
+class _LiveStatus extends StatefulWidget {
+  const _LiveStatus();
+  @override
+  State<_LiveStatus> createState() => _LiveStatusState();
+}
+
+class _LiveStatusState extends State<_LiveStatus> with WidgetsBindingObserver {
+  bool? _notes;
+  bool? _live;
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+    _check();
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    super.dispose();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState st) {
+    if (st == AppLifecycleState.resumed) _check();
+  }
+
+  Future<void> _check() async {
+    final s = context.read<SchoolStore>();
+    final n = await s.notificationsAllowed();
+    final l = await s.canPromote();
+    if (mounted) setState(() => (_notes, _live) = (n, l));
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final c = PC.of(context);
+    final s = context.read<SchoolStore>();
+    final ok = _notes == true && _live == true;
+    final text = _notes == null
+        ? 'Kontrol ediliyor…'
+        : _notes == false
+            ? 'Bildirimler kapalı. Dokun, aç.'
+            : _live == false
+                ? 'Canlı bildirim (Live Update) izni kapalı. Dokun, aç.'
+                : 'Bildirim ve canlı bildirim izni açık';
+    return InkWell(
+      onTap: ok ? null : s.openPromotionSettings,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(vertical: 11),
+        child: Row(
+          children: [
+            Icon(ok ? Icons.check_circle_rounded : Icons.error_outline_rounded, size: 20, color: ok ? c.ok : c.warn),
+            const SizedBox(width: 10),
+            Expanded(child: Text(text, style: T.body(context, size: 13.5))),
+          ],
+        ),
       ),
     );
   }

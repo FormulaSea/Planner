@@ -149,6 +149,26 @@ class SchoolStore extends ChangeNotifier {
     } catch (_) {}
   }
 
+  Future<void> testLockScreen() async {
+    try {
+      await _lessons.invokeMethod<void>('test');
+    } catch (_) {}
+  }
+
+  Future<void> openPromotionSettings() async {
+    try {
+      await _lessons.invokeMethod<void>('promotionSettings');
+    } catch (_) {}
+  }
+
+  Future<bool> notificationsAllowed() async {
+    try {
+      return await _lessons.invokeMethod<bool>('notificationsAllowed') ?? false;
+    } catch (_) {
+      return false;
+    }
+  }
+
   Future<bool> canPromote() async {
     try {
       return await _lessons.invokeMethod<bool>('canPromote') ?? false;

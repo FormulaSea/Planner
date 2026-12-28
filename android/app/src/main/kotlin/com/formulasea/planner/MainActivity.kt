@@ -31,6 +31,17 @@ class MainActivity : FlutterActivity() {
                     LessonLive.save(this, call.argument<String>("json"), call.argument<Boolean>("enabled") == true)
                     result.success(null)
                 }
+                "test" -> {
+                    LessonLive.test(this)
+                    result.success(null)
+                }
+                "promotionSettings" -> {
+                    LessonLive.openPromotionSettings(this)
+                    result.success(null)
+                }
+                "notificationsAllowed" -> {
+                    result.success(getSystemService(NotificationManager::class.java).areNotificationsEnabled())
+                }
                 "open" -> {
                     startActivity(Intent(this, TimetableActivity::class.java))
                     result.success(null)
