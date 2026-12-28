@@ -5,6 +5,9 @@
     <!-- Reminders -->
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS"/>
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED"/>
+    <!-- Lesson Live Update in the Now Bar: wakes up at each bell -->
+    <uses-permission android:name="android.permission.POST_PROMOTED_NOTIFICATIONS"/>
+    <uses-permission android:name="android.permission.USE_EXACT_ALARM"/>
 
     <application
         android:allowBackup="false"
@@ -51,6 +54,25 @@
         <receiver android:name=".NextWidget" android:exported="true" android:label="Sıradaki">
             <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE"/></intent-filter>
             <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_next_info"/>
+        </receiver>
+
+        <!-- Lesson Live Update and the lock-screen timetable -->
+        <activity
+            android:name=".TimetableActivity"
+            android:exported="false"
+            android:showWhenLocked="true"
+            android:excludeFromRecents="true"
+            android:taskAffinity="com.formulasea.planner.timetable"
+            android:launchMode="singleInstance"
+            android:theme="@android:style/Theme.DeviceDefault.NoActionBar.Fullscreen"/>
+        <receiver android:exported="false" android:name=".LessonReceiver">
+            <intent-filter>
+                <action android:name="com.formulasea.planner.LESSON_TICK"/>
+                <action android:name="android.intent.action.BOOT_COMPLETED"/>
+                <action android:name="android.intent.action.MY_PACKAGE_REPLACED"/>
+                <action android:name="android.intent.action.TIME_SET"/>
+                <action android:name="android.intent.action.TIMEZONE_CHANGED"/>
+            </intent-filter>
         </receiver>
 
         <!-- flutter_local_notifications: scheduled reminders, restored after a reboot -->

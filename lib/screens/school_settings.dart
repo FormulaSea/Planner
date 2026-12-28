@@ -119,6 +119,23 @@ class SchoolSettingsScreen extends StatelessWidget {
                     ]),
                   ),
                   Section(
+                    title: 'Kilit ekranı',
+                    child: HairList(children: [
+                      row(
+                        'Now Bar\'da ders',
+                        !s.timetableIsManual
+                            ? 'Ders programı girilince çalışır'
+                            : (!s.hasBells
+                                ? 'Zil saatleri eksik; Claude\'a gönder'
+                                : 'Şu anki ders ve bitimine kalan süre; teneffüste sıradaki ders'),
+                        Switch(value: s.lockScreenLessons, onChanged: s.setLockScreenLessons),
+                      ),
+                      row('Programı kilit ekranı görünümünde aç', 'Now Bar kartına dokununca açılan sayfa',
+                          Icon(Icons.chevron_right_rounded, color: c.muted),
+                          onTap: s.openLockScreenTimetable),
+                    ]),
+                  ),
+                  Section(
                     title: 'Devamsızlık sınırları',
                     child: HairList(children: [
                       row('Özürsüz', 'Lisede 10 gün',

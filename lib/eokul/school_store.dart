@@ -1,6 +1,7 @@
 import 'dart:convert';
 
 import 'package:flutter/foundation.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -34,6 +35,9 @@ class SchoolStore extends ChangeNotifier {
   /// 'edevlet' (default: session kept, automatic refresh) or 'eokul' (TC + school no + code).
   String method = 'edevlet';
   bool autoSync = true;
+
+  /// Current lesson and time left as a Live Update (Samsung Now Bar).
+  bool lockScreenLessons = true;
 
   /// The school number of the student picked on the e-Devlet list.
   String? studentNo;
@@ -81,6 +85,7 @@ class SchoolStore extends ChangeNotifier {
         limitTotal = (j['limitTotal'] as num?)?.toInt() ?? 30;
         method = (j['method'] as String?) ?? 'edevlet';
         autoSync = j['autoSync'] != false;
+        lockScreenLessons = j['lockScreenLessons'] != false;
         studentNo = j['studentNo'] as String?;
         menu = [
           for (final m in (j['menu'] as List? ?? const []))
@@ -107,6 +112,49 @@ class SchoolStore extends ChangeNotifier {
       schoolNo = await secure.read(key: _kNo);
     } catch (_) {}
     _recompute();
+    _syncLessons();
+  }
+
+  static const _lessons = MethodChannel('planner/lessons');
+
+  /// Hands the timetable (with bell times) to the native Live Update.
+  Future<void> _syncLessons() async {
+    try {
+      await _lessons.invokeMethod<void>('sync', {
+        'json': _manualRaw ?? '',
+        'enabled': lockScreenLessons && manualTimetable.isNotEmpty && hasBells,
+      });
+    } catch (_) {}
+  }
+
+  /// Whether data/timetable.json has bell times ("bells"), which the lock screen needs.
+  bool get hasBells {
+    try {
+      final b = (jsonDecode(_manualRaw ?? '{}') as Map)['bells'];
+      return b is Map && b.isNotEmpty;
+    } catch (_) {
+      return false;
+    }
+  }
+
+  void setLockScreenLessons(bool v) {
+    lockScreenLessons = v;
+    _changed();
+    _syncLessons();
+  }
+
+  Future<void> openLockScreenTimetable() async {
+    try {
+      await _lessons.invokeMethod<void>('open');
+    } catch (_) {}
+  }
+
+  Future<bool> canPromote() async {
+    try {
+      return await _lessons.invokeMethod<bool>('canPromote') ?? false;
+    } catch (_) {
+      return false;
+    }
   }
 
   Future<void> _save() async {
@@ -120,6 +168,7 @@ class SchoolStore extends ChangeNotifier {
         'limitTotal': limitTotal,
         'method': method,
         'autoSync': autoSync,
+        'lockScreenLessons': lockScreenLessons,
         'studentNo': studentNo,
         'menu': menu,
         'hourOverrides': hourOverrides,
@@ -284,6 +333,7 @@ class SchoolStore extends ChangeNotifier {
     _applyTimetable(raw);
     _prefs?.setString('schoolTimetable', raw);
     _changed(push: share);
+    _syncLessons();
   }
 
   /// Weekly hours of an e-Okul subject: set by hand > timetable.json "hours" > counted in the timetable.

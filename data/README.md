@@ -11,3 +11,22 @@
 - `days[].note`: iş olmayan günün kısa notu (ör. "Yalnızca minimum").
 - `pieces[]`: IA/EE kartları. `parked: true` olanlar soluk görünür. Uygulamada `next` ve `state` düzenlenebilir.
 - `deadlines[]`: `start`/`end` ISO tarih; tarihsizler `null`. `hot: true` vurgulu görünür. `label` verilirse tarih yerine o yazılır.
+
+## timetable.json
+
+Okulun ders programı (e-Okul'da yok, Claude elle yazar). Okul sekmesi, ders saatine göre ortalama ve kilit ekranındaki ders akışı (Now Bar) bunu kullanır.
+
+```json
+{
+  "days": { "1": ["Matematik", "Matematik", "Fizik", "-", "Kimya"], "2": ["..."] },
+  "bells": {
+    "default": [["08:10", "08:50"], ["09:00", "09:40"], ["09:50", "10:30"]],
+    "4": [["08:10", "08:50"]]
+  },
+  "hours": { "MATEMATİK": 6 }
+}
+```
+
+- `days`: 1 = Pazartesi … 5 = Cuma; sıra = ders saati (1., 2., …). Boş saat `"-"`.
+- `bells`: her ders saatinin başlangıç–bitişi. `default` bütün günler için; bir gün farklıysa (ör. Perşembe uzun gün) o günün numarasıyla ayrıca yazılır. Kilit ekranı akışı yalnız `bells` varsa çalışır.
+- `hours` (isteğe bağlı): e-Okul ders adına göre haftalık saat; yoksa `days`'ten sayılır.

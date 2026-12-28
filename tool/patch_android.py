@@ -28,6 +28,14 @@ s, n = re.subn(r"minSdk\s*=\s*[^\n]+", "minSdk = 34", s) if is_kts else re.subn(
 if n == 0:
     sys.exit(f"{p}: minSdk line not found")
 
+# 1b. compile/target SDK 36 (Android 16 Live Updates for the Now Bar)
+if is_kts:
+    s = re.sub(r"compileSdk\s*=\s*flutter\.compileSdkVersion", "compileSdk = maxOf(36, flutter.compileSdkVersion)", s)
+    s = re.sub(r"targetSdk\s*=\s*flutter\.targetSdkVersion", "targetSdk = maxOf(36, flutter.targetSdkVersion)", s)
+else:
+    s = re.sub(r"compileSdk(Version)?\s+flutter\.compileSdkVersion", "compileSdkVersion Math.max(36, flutter.compileSdkVersion)", s)
+    s = re.sub(r"targetSdk(Version)?\s+flutter\.targetSdkVersion", "targetSdkVersion Math.max(36, flutter.targetSdkVersion)", s)
+
 # 2. arm64 only (PL_ABI=none skips the filter, for emulator smoke tests)
 import os
 if os.environ.get("PL_ABI") != "none" and "abiFilters" not in s:
