@@ -189,7 +189,8 @@ object LessonLive {
             }
             style.setProgress((nowMin - dayStart).coerceIn(0, dayEnd - dayStart))
             b.setStyle(style)
-            b.setRequestPromotedOngoing(true)
+            // Notification.EXTRA_REQUEST_PROMOTED_ONGOING (the setter is newer than SDK 36's stubs).
+            b.addExtras(Bundle().apply { putBoolean("android.requestPromotedOngoing", true) })
             b.setShortCriticalText(chip)
         }
         return b.build()
