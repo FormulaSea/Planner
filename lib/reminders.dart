@@ -54,7 +54,7 @@ class ReminderService {
   static Future<void> reschedule(AppState s) async {
     try {
       await init();
-      await _plugin.cancelAll();
+      await _plugin.cancelAllPendingNotifications(); // not cancelAll: that would take the Now Bar card away
       final r = s.settings.reminders;
       if (!r.enabled) return;
       final now = tz.TZDateTime.now(tz.local);

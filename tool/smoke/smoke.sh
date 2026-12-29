@@ -22,18 +22,25 @@ done
 adb shell input keyevent HOME; sleep 2
 shade() { adb shell cmd statusbar expand-notifications; sleep 3; shot "$1"; adb shell cmd statusbar collapse; sleep 1; }
 tick() { adb shell am broadcast -n $P/.LessonReceiver -a $P.LESSON_TICK; sleep 2; }
+tap() { adb shell am broadcast -n $P/.ActionReceiver -a $P.TAP -d "planner://$1/$D/$2/$3"; sleep 2; }
 D=$(TZ=Europe/Istanbul date +%F)
 tick; shade 6-nowbar-lesson; shot 6-nowbar-chip
 adb shell am start -n $P/.TimetableActivity; sleep 3; shot 7-timetable
-adb shell am start -n $P/.SmokeHost; sleep 3; shot 8-widgets-lesson
+adb shell am start -f 0x10008000 -n $P/.SmokeHost; sleep 3; shot 8-widgets-lesson
 adb shell input keyevent HOME; sleep 1
 at 1731; tick; shade 9-nowbar-task
-at 2131; adb shell am broadcast -n $P/.ActionReceiver -a $P.TAP -d "planner://count/$D/TYT%20mat/10"; sleep 2; shade 9-nowbar-minimum
-adb shell am start -n $P/.SmokeHost; sleep 3; shot 8-widgets-evening
-adb shell am start -n $P/.MainActivity; sleep 5; shot 9-today-after-tap
+at 2131; tap count "TYT%20mat" 10; shade 9-nowbar-minimum
+adb shell dumpsys notification --noredact | grep -A25 "NotificationRecord.*$P" > smoke/notification.txt || true
+adb shell am start -f 0x10008000 -n $P/.SmokeHost; sleep 3; shot 8-widgets-evening
+adb shell am start -n $P/.MainActivity; sleep 5
+adb shell input tap $((W / 10)) $((H - H / 20)); sleep 3; shot 9-today-after-tap
+adb shell input keyevent HOME; sleep 1; shade 9-nowbar-still-there
+tap done "$D%231" 0; tap done "$D%232" 0
+tap count "TYT%20mat" 50; tap count Geometri 50; tap tick "20%20dk%20integral" 0; tap review x 0; shade 9-nowbar-finished
+adb shell am start -f 0x10008000 -n $P/.SmokeHost; sleep 3; shot 8-widgets-finished
+adb shell am start -n $P/.MainActivity; sleep 5; shot 9-today-finished
 adb shell input keyevent HOME; sleep 1
 adb shell cmd uimode night no; adb shell input keyevent SLEEP; sleep 1; adb shell input keyevent WAKEUP; sleep 3; shot 9-lock
-adb shell dumpsys notification --noredact | grep -A60 "pkg=$P" | head -120 > smoke/notification.txt || true
 adb shell dumpsys alarm | grep -c $P > smoke/alarms.txt || true
 adb shell pidof $P > smoke/pid.txt 2>&1 || echo "not running" > smoke/pid.txt
 adb logcat -d > smoke/logcat-full.txt

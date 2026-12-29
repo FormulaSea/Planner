@@ -151,7 +151,7 @@ class TytWidget : PlannerWidget() {
         v.say(R.id.count, "$count", p.ink)
         v.say(
             R.id.label,
-            if (target <= 0) "Bugün soru yok" else if (met) "$target soru bitti" else "$target sorudan ${Tr.possessive(count)} bitti",
+            if (target <= 0) "Bugün soru yok" else if (met) "$target soru bitti" else if (count == 0) "Bugün $target soru" else "$target sorudan ${Tr.possessive(count)} bitti",
             if (met) p.ok else p.muted,
         )
     }
