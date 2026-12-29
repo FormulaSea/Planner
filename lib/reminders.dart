@@ -5,7 +5,6 @@ import 'package:timezone/data/latest_10y.dart' as tzdata;
 import 'package:timezone/timezone.dart' as tz;
 
 import 'dates.dart';
-import 'models.dart';
 import 'state.dart';
 
 /// Schedules the next week of reminders as one-off notifications, with their
@@ -55,7 +54,7 @@ class ReminderService {
   static Future<void> reschedule(AppState s) async {
     try {
       await init();
-      await _plugin.cancelAll();
+      await _plugin.cancelAllPendingNotifications(); // not cancelAll: that would take the Now Bar card away
       final r = s.settings.reminders;
       if (!r.enabled) return;
       final now = tz.TZDateTime.now(tz.local);
@@ -79,10 +78,15 @@ class ReminderService {
         final key = ymd(day);
         final base = i * 10;
 
+        // The evening's task and minimum are Now Bar cards when that is on (LessonLive.kt).
+        final live = r.nowBar;
+
         // 1. Today's task
         final open = s.tasksFor(key).where((t) => !t.done).toList();
         final carried = i == 0 ? s.carried().length : 0;
-        if (open.isNotEmpty) {
+        if (open.isNotEmpty && live) {
+          // shown as a card
+        } else if (open.isNotEmpty) {
           final more = open.length > 1 ? ' (+${open.length - 1})' : '';
           await at(base + 1, day, r.taskTimes[dayGroup(day)] ?? 1050, 'Günün işi',
               '${open.first.task.title}$more${carried > 0 ? ' · dünden $carried iş' : ''}');
@@ -93,7 +97,7 @@ class ReminderService {
         }
 
         // 2. Evening minimum check, only while it is not met
-        if (r.minimum && !s.minimumMet(key)) {
+        if (r.minimum && !live && !s.minimumMet(key)) {
           await at(base + 2, day, r.minimumTime, 'Minimum bitmedi', 'Kalan: ${_minimumText(s, key)}');
         }
 
@@ -135,15 +139,10 @@ class ReminderService {
   }
 
   static String _minimumText(AppState s, String key) {
-    final parts = <String>[];
-    for (final Goal g in s.settings.goals) {
-      final left = s.targetFor(g, key) - s.countFor(g, key);
-      if (left > 0) parts.add('${g.name} $left');
-    }
-    if (!s.reviewDone(key)) parts.add('${s.settings.reviewMinutes} dk tekrar');
+    final parts = [
+      for (final m in s.minItems(key))
+        if (!m.done) m.kind == 'goal' ? '${m.name} ${m.target - m.count}' : m.name,
+    ];
     return parts.isEmpty ? 'tamam' : parts.join(', ');
   }
 }
-
-String hhmm(int minutes) =>
-    '${(minutes ~/ 60).toString().padLeft(2, '0')}:${(minutes % 60).toString().padLeft(2, '0')}';

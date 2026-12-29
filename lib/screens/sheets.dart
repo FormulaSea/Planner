@@ -6,59 +6,96 @@ import '../models.dart';
 import '../state.dart';
 import '../theme.dart';
 import '../ui/common.dart';
+import 'today.dart';
 
 Future<void> _sheet(BuildContext context, Widget Function(BuildContext) builder) => showModalBottomSheet<void>(
       context: context,
       isScrollControlled: true,
       showDragHandle: true,
       builder: (ctx) => Padding(
-        padding: EdgeInsets.fromLTRB(20, 0, 20, MediaQuery.of(ctx).viewInsets.bottom + 24),
-        child: builder(ctx),
+        padding: EdgeInsets.fromLTRB(16, 0, 16, MediaQuery.of(ctx).viewInsets.bottom + 20),
+        child: SafeArea(top: false, child: SingleChildScrollView(child: builder(ctx))),
       ),
     );
 
-/// The tasks of one day, with edit and add.
+/// One day: its tasks, with edit and add, and its minimum when it has come.
 Future<void> showDaySheet(BuildContext context, String date) => _sheet(context, (ctx) {
       return Consumer<AppState>(builder: (ctx, s, _) {
         final c = PC.of(ctx);
         final tasks = s.tasksFor(date);
+        final d = parseYmd(date);
+        final past = date.compareTo(todayYmd()) <= 0;
         return Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Kicker(longDate(parseYmd(date))),
-            const SizedBox(height: 6),
-            Text(tasks.isEmpty ? 'İş yok' : '${tasks.length} iş', style: T.display(ctx, size: 22)),
-            const SizedBox(height: 12),
-            if (tasks.isEmpty)
-              Text(s.noteFor(date).isEmpty ? 'Yalnızca minimum.' : s.noteFor(date),
-                  style: T.body(ctx, color: c.muted))
-            else
-              HairList(children: [
-                for (final t in tasks)
-                  Row(
+            Row(
+              children: [
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      CheckSquare(value: t.done, onTap: () => s.toggleDone(t), size: 22),
-                      const SizedBox(width: 4),
-                      Expanded(
-                        child: Text(t.task.title,
-                            style: T.body(ctx).copyWith(decoration: t.done ? TextDecoration.lineThrough : null)),
-                      ),
-                      TextButton(
-                        onPressed: () => showTaskSheet(ctx, date: date, existing: t),
-                        child: Text('Düzenle', style: T.body(ctx, size: 13, color: c.sl)),
-                      ),
+                      Text(kDayLong[d.weekday - 1], style: T.body(ctx, color: c.muted)),
+                      Text(dayMonth(d), style: T.display(ctx, size: 20)),
                     ],
                   ),
-              ]),
-            const SizedBox(height: 14),
-            GhostButton(label: '+ Bu güne iş ekle', onTap: () => showTaskSheet(ctx, date: date)),
+                ),
+                Lamp(lit: s.dayLit(date), width: 26),
+                const SizedBox(width: 6),
+              ],
+            ),
+            const SizedBox(height: 12),
+            Section(
+              title: 'İşler',
+              aside: tasks.isEmpty ? null : '${tasks.length}',
+              action: LinkButton('+ İş ekle', onTap: () => showTaskSheet(ctx, date: date)),
+              child: tasks.isEmpty
+                  ? Padding(
+                      padding: const EdgeInsets.symmetric(vertical: 8),
+                      child: Text(s.noteFor(date).isEmpty ? 'Yalnızca minimum' : s.noteFor(date),
+                          style: T.body(ctx, color: c.muted)),
+                    )
+                  : HairList(children: [
+                      for (final t in tasks)
+                        InkWell(
+                          onTap: () => showTaskSheet(ctx, date: date, existing: t),
+                          child: ConstrainedBox(
+                            constraints: const BoxConstraints(minHeight: 52),
+                            child: Row(
+                              children: [
+                                SubjectIcon('${t.task.subject} ${t.task.title}'),
+                                const SizedBox(width: 10),
+                                Expanded(
+                                  child: Text(
+                                    t.task.title,
+                                    style: T.body(ctx, weight: FontWeight.w500, color: t.done ? c.muted : c.ink).copyWith(
+                                        decoration: t.done ? TextDecoration.lineThrough : null,
+                                        decorationColor: c.muted),
+                                  ),
+                                ),
+                                Transform.translate(
+                                  offset: const Offset(9, 0),
+                                  child: RoundCheck(value: t.done, label: t.task.title, onTap: () => s.toggleDone(t)),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ),
+                    ]),
+            ),
+            if (tasks.isNotEmpty && s.noteFor(date).isNotEmpty)
+              Padding(
+                padding: const EdgeInsets.fromLTRB(2, 0, 2, 14),
+                child: Text(s.noteFor(date), style: T.body(ctx, size: 12, color: c.muted)),
+              ),
+            if (past) MinimumCard(date: date),
           ],
         );
       });
     });
 
-/// Edit an existing task, or add a new one when [existing] is null.
+/// Edit an existing task, or add a new one when [existing] is null. The day strip
+/// also moves an existing task.
 Future<void> showTaskSheet(BuildContext context, {required String date, TaskView? existing}) {
   final s = context.read<AppState>();
   final title = TextEditingController(text: existing?.task.title ?? '');
@@ -69,109 +106,203 @@ Future<void> showTaskSheet(BuildContext context, {required String date, TaskView
     return StatefulBuilder(builder: (ctx, setState) {
       final c = PC.of(ctx);
       final names = s.settings.subjects.map((x) => x.name).toList();
-      if (subject.isNotEmpty && !names.contains(subject)) names.add(subject);
+      if (subject.isNotEmpty && !names.contains(subject)) names.insert(0, subject);
+      final today = dateOnly(clock());
+      final first = parseYmd(date).isBefore(today) ? parseYmd(date) : today;
+      final span = daysBetween(first, today) + 21;
       return Column(
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Kicker(existing == null ? 'Yeni iş' : 'İşi düzenle'),
-          const SizedBox(height: 12),
-          TextField(controller: title, autofocus: existing == null, decoration: fieldDeco(ctx, label: 'İş')),
-          const SizedBox(height: 10),
-          TextField(
-            controller: detail,
-            minLines: 2,
-            maxLines: 4,
-            decoration: fieldDeco(ctx, label: 'Ayrıntı (isteğe bağlı)'),
+          Text(existing == null ? 'Yeni iş' : 'İşi düzenle', style: T.display(ctx, size: 20)),
+          const SizedBox(height: 16),
+          _Field('İş', TextField(controller: title, autofocus: existing == null, style: T.body(ctx, size: 16), decoration: fieldDeco(ctx))),
+          _Field(
+            'Ayrıntı',
+            TextField(controller: detail, minLines: 2, maxLines: 4, style: T.body(ctx, size: 16), decoration: fieldDeco(ctx)),
           ),
-          const SizedBox(height: 12),
-          Text('Ders', style: T.body(ctx, size: 12, color: c.muted)),
-          const SizedBox(height: 6),
-          Wrap(
-            spacing: 6,
-            runSpacing: 6,
-            children: [
-              for (final n in ['', ...names])
-                ChoiceChip(
-                  label: Text(n.isEmpty ? 'Yok' : n),
-                  selected: subject == n,
-                  onSelected: (_) => setState(() => subject = n),
-                  selectedColor: c.ink,
-                  labelStyle: T.body(ctx, size: 12.5, color: subject == n ? c.bg : c.ink),
-                  side: BorderSide(color: c.line2),
-                  backgroundColor: Colors.transparent,
-                  showCheckmark: false,
-                ),
-            ],
+          _Field(
+            'Ders',
+            Wrap(
+              spacing: 8,
+              runSpacing: 8,
+              children: [
+                for (final n in names)
+                  _Choice(
+                    label: n,
+                    icon: SubjectIcon(n, size: 17),
+                    selected: subject == n,
+                    onTap: () => setState(() => subject = subject == n ? '' : n),
+                  ),
+              ],
+            ),
           ),
-          if (existing == null) ...[
-            const SizedBox(height: 12),
-            Text('Gün', style: T.body(ctx, size: 12, color: c.muted)),
-            const SizedBox(height: 6),
+          _Field(
+            'Gün',
             SizedBox(
-              height: 36,
-              child: ListView(
+              height: 74,
+              child: ListView.separated(
                 scrollDirection: Axis.horizontal,
-                children: [
-                  for (var i = 0; i < 14; i++)
-                    Builder(builder: (_) {
-                      final d = ymd(addDays(dateOnly(DateTime.now()), i));
-                      final sel = d == day;
-                      return Padding(
-                        padding: const EdgeInsets.only(right: 6),
-                        child: ChoiceChip(
-                          label: Text(shortDay(parseYmd(d))),
-                          selected: sel,
-                          onSelected: (_) => setState(() => day = d),
-                          selectedColor: c.ink,
-                          labelStyle: T.mono(ctx, size: 11.5, color: sel ? c.bg : c.ink),
-                          side: BorderSide(color: c.line2),
-                          backgroundColor: Colors.transparent,
-                          showCheckmark: false,
-                        ),
-                      );
-                    }),
-                ],
+                itemCount: span,
+                separatorBuilder: (_, __) => const SizedBox(width: 6),
+                itemBuilder: (_, i) {
+                  final d = addDays(first, i);
+                  final key = ymd(d);
+                  return _DayCell(
+                    day: d,
+                    load: s.tasksFor(key).length,
+                    selected: key == day,
+                    onTap: () => setState(() => day = key),
+                  );
+                },
               ),
             ),
-          ],
-          const SizedBox(height: 18),
+            aside: 'Noktalar o günkü iş sayısı',
+          ),
           Row(
             children: [
               if (existing != null)
-                TextButton(
-                  onPressed: () {
-                    s.deleteTask(existing);
-                    Navigator.pop(ctx);
-                  },
-                  child: Text('Sil', style: T.body(ctx, size: 14, color: c.bad)),
-                ),
-              const Spacer(),
-              FilledButton(
-                style: FilledButton.styleFrom(
-                  backgroundColor: c.ink,
-                  foregroundColor: c.bg,
-                  minimumSize: const Size(0, 44),
-                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
-                ),
-                onPressed: () {
-                  final t = title.text.trim();
-                  if (t.isEmpty) return;
-                  if (existing == null) {
-                    s.addTask(day, title: t, detail: detail.text.trim(), subject: subject);
-                  } else {
-                    s.editTask(existing, title: t, detail: detail.text.trim(), subject: subject);
-                  }
+                LinkButton('Sil', color: c.bad, onTap: () {
+                  s.deleteTask(existing);
                   Navigator.pop(ctx);
-                },
-                child: const Text('Kaydet'),
-              ),
+                  if (context.mounted) {
+                    showUndo(context, 'Silindi: ${existing.task.title}', () => s.restoreTask(existing));
+                  }
+                }),
+              const Spacer(),
+              PrimaryButton('Kaydet', onTap: () {
+                final t = title.text.trim();
+                if (t.isEmpty) return;
+                if (existing == null) {
+                  s.addTask(day, title: t, detail: detail.text.trim(), subject: subject);
+                } else {
+                  s.editTask(existing, title: t, detail: detail.text.trim(), subject: subject, date: day);
+                }
+                Navigator.pop(ctx);
+              }),
             ],
           ),
         ],
       );
     });
   });
+}
+
+class _Field extends StatelessWidget {
+  final String label;
+  final String? aside;
+  final Widget child;
+  const _Field(this.label, this.child, {this.aside});
+
+  @override
+  Widget build(BuildContext context) {
+    final c = PC.of(context);
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 16),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Text(label, style: T.body(context, size: 12, color: c.muted)),
+              const Spacer(),
+              if (aside != null) Text(aside!, style: T.body(context, size: 12, color: c.muted)),
+            ],
+          ),
+          const SizedBox(height: 6),
+          child,
+        ],
+      ),
+    );
+  }
+}
+
+class _Choice extends StatelessWidget {
+  final String label;
+  final Widget icon;
+  final bool selected;
+  final VoidCallback onTap;
+  const _Choice({required this.label, required this.icon, required this.selected, required this.onTap});
+
+  @override
+  Widget build(BuildContext context) {
+    final c = PC.of(context);
+    return Semantics(
+      button: true,
+      selected: selected,
+      child: InkWell(
+        borderRadius: BorderRadius.circular(12),
+        onTap: onTap,
+        child: Container(
+          height: 40,
+          padding: EdgeInsets.symmetric(horizontal: selected ? 12 : 13),
+          decoration: BoxDecoration(
+            color: c.paper,
+            borderRadius: BorderRadius.circular(12),
+            border: Border.all(color: selected ? c.ink : c.line2, width: selected ? 2 : 1),
+          ),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              icon,
+              const SizedBox(width: 6),
+              Text(label, style: T.body(context, weight: selected ? FontWeight.w600 : FontWeight.w500)),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _DayCell extends StatelessWidget {
+  final DateTime day;
+  final int load;
+  final bool selected;
+  final VoidCallback onTap;
+  const _DayCell({required this.day, required this.load, required this.selected, required this.onTap});
+
+  @override
+  Widget build(BuildContext context) {
+    final c = PC.of(context);
+    return Semantics(
+      button: true,
+      selected: selected,
+      label: '${dateWithDay(day, long: true)}, $load iş',
+      excludeSemantics: true,
+      child: InkWell(
+        borderRadius: BorderRadius.circular(14),
+        onTap: onTap,
+        child: Container(
+          width: 54,
+          decoration: BoxDecoration(
+            color: c.paper,
+            borderRadius: BorderRadius.circular(14),
+            border: Border.all(color: selected ? c.ink : c.line, width: selected ? 2 : 1),
+          ),
+          child: Column(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              Text(kDayShort[day.weekday - 1], style: T.body(context, size: 12, height: 1.3, color: c.muted)),
+              Text('${day.day}', style: T.body(context, size: 16, height: 1.3, weight: FontWeight.w600)),
+              const SizedBox(height: 3),
+              SizedBox(
+                height: 5,
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  spacing: 3,
+                  children: [
+                    for (var i = 0; i < load.clamp(0, 5); i++)
+                      Container(width: 5, height: 5, decoration: BoxDecoration(color: c.sl, shape: BoxShape.circle)),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
 }
 
 Future<void> showPieceSheet(BuildContext context, Piece p) {
@@ -184,30 +315,23 @@ Future<void> showPieceSheet(BuildContext context, Piece p) {
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Kicker(p.name),
-        const SizedBox(height: 12),
-        TextField(controller: state, minLines: 1, maxLines: 3, decoration: fieldDeco(ctx, label: 'Durum')),
-        const SizedBox(height: 10),
-        TextField(controller: next, decoration: fieldDeco(ctx, label: 'Sıradaki adım')),
-        const SizedBox(height: 8),
-        Text('Değişiklik GitHub\'a da yazılır; haftalık planlamada görürüm.',
-            style: T.body(ctx, size: 12.5, color: c.muted)),
+        Text(p.name, style: T.display(ctx, size: 20)),
         const SizedBox(height: 16),
-        Align(
-          alignment: Alignment.centerRight,
-          child: FilledButton(
-            style: FilledButton.styleFrom(
-              backgroundColor: c.ink,
-              foregroundColor: c.bg,
-              minimumSize: const Size(0, 44),
-              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+        _Field('Durum',
+            TextField(controller: state, minLines: 1, maxLines: 3, style: T.body(ctx, size: 16), decoration: fieldDeco(ctx))),
+        _Field('Sıradaki adım', TextField(controller: next, style: T.body(ctx, size: 16), decoration: fieldDeco(ctx))),
+        Row(
+          children: [
+            Expanded(
+              child: Text('GitHub’a da yazılır, haftalık planlamada görülür.',
+                  style: T.body(ctx, size: 12, color: c.muted)),
             ),
-            onPressed: () {
+            const SizedBox(width: 12),
+            PrimaryButton('Kaydet', onTap: () {
               s.editPiece(p, state: state.text.trim(), next: next.text.trim());
               Navigator.pop(ctx);
-            },
-            child: const Text('Kaydet'),
-          ),
+            }),
+          ],
         ),
       ],
     );

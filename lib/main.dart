@@ -14,6 +14,8 @@ import 'screens/week.dart';
 import 'screens/work.dart';
 import 'state.dart';
 import 'theme.dart';
+import 'ui/common.dart';
+import 'updater.dart';
 
 void main() {
   runZonedGuarded(() {
@@ -27,6 +29,7 @@ void main() {
         ChangeNotifierProvider.value(value: state),
         ChangeNotifierProvider.value(value: state.school),
         ChangeNotifierProvider(create: (_) => SchoolSync(state.school)),
+        ChangeNotifierProvider(create: (_) => Updater(repo: () => state.settings.repo, beforeInstall: state.flush)),
       ],
       child: const PlannerApp(),
     ));
@@ -96,9 +99,11 @@ class _ShellState extends State<Shell> with WidgetsBindingObserver {
   @override
   void didChangeAppLifecycleState(AppLifecycleState st) {
     final s = context.read<AppState>();
-    if (st == AppLifecycleState.paused) s.flush();
+    final up = context.read<Updater>();
+    if (st == AppLifecycleState.paused) s.flush().whenComplete(up.onBackground);
     if (st == AppLifecycleState.resumed) {
-      s.pull();
+      s.onResume();
+      up.maybeCheck();
       context.read<SchoolSync>().maybeAuto();
     }
   }
@@ -121,7 +126,9 @@ class _ShellState extends State<Shell> with WidgetsBindingObserver {
     if (!_autoChecked) {
       _autoChecked = true;
       WidgetsBinding.instance.addPostFrameCallback((_) {
-        if (mounted) context.read<SchoolSync>().maybeAuto();
+        if (!mounted) return;
+        context.read<SchoolSync>().maybeAuto();
+        context.read<Updater>().maybeCheck();
       });
     }
     final web = context.select<SchoolSync, WebViewController?>((x) => x.web);
@@ -153,11 +160,11 @@ class _TabBar extends StatelessWidget {
   const _TabBar({required this.index, required this.onTap});
 
   static const _items = [
-    (Icons.home_outlined, Icons.home_rounded, 'Bugün'),
-    (Icons.view_agenda_outlined, Icons.view_agenda_rounded, 'Hafta'),
-    (Icons.school_outlined, Icons.school_rounded, 'Okul'),
-    (Icons.description_outlined, Icons.description_rounded, 'Ödevler'),
-    (Icons.tune_outlined, Icons.tune_rounded, 'Ayarlar'),
+    ('home', 'Bugün'),
+    ('week', 'Hafta'),
+    ('school', 'Okul'),
+    ('work', 'Ödevler'),
+    ('set', 'Ayarlar'),
   ];
 
   @override
@@ -177,9 +184,9 @@ class _TabBar extends StatelessWidget {
                     padding: const EdgeInsets.symmetric(horizontal: 2, vertical: 5),
                     child: Material(
                       color: i == index ? c.surface2 : Colors.transparent,
-                      borderRadius: BorderRadius.circular(10),
+                      borderRadius: BorderRadius.circular(12),
                       child: InkWell(
-                        borderRadius: BorderRadius.circular(10),
+                        borderRadius: BorderRadius.circular(12),
                         onTap: () {
                           HapticFeedback.selectionClick();
                           onTap(i);
@@ -187,10 +194,10 @@ class _TabBar extends StatelessWidget {
                         child: Column(
                           mainAxisAlignment: MainAxisAlignment.center,
                           children: [
-                            Icon(i == index ? _items[i].$2 : _items[i].$1, size: 20, color: i == index ? c.ink : c.sl),
+                            SIcon(_items[i].$1, size: 20, color: i == index ? c.accent : c.sl),
                             const SizedBox(height: 4),
                             Text(
-                              _items[i].$3,
+                              _items[i].$2,
                               style: T.body(context,
                                   size: 12, height: 1.15, color: i == index ? c.ink : c.sl,
                                   weight: i == index ? FontWeight.w600 : FontWeight.w500),

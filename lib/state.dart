@@ -8,8 +8,10 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import 'dates.dart';
 import 'eokul/school_store.dart';
+import 'live.dart';
 import 'models.dart';
 import 'reminders.dart';
+import 'subjects.dart';
 import 'sync.dart';
 import 'widget_bridge.dart';
 
@@ -88,6 +90,8 @@ class AppState extends ChangeNotifier {
     };
     ready = true;
     notifyListeners();
+    await takeNativeActions();
+    LiveBridge.listen(takeNativeActions);
     unawaited(_refreshWidgets());
     unawaited(pull());
     if (settings.reminders.enabled) {
@@ -137,7 +141,7 @@ class AppState extends ChangeNotifier {
           await _saveLocal();
         }
       }
-      lastPull = DateTime.now();
+      lastPull = clock();
       await _prefs.setString(_kLastPull, lastPull!.toIso8601String());
     } catch (e) {
       syncError = e is SyncException ? e.message : 'Bağlantı yok';
@@ -154,7 +158,7 @@ class AppState extends ChangeNotifier {
     if (token == null || token!.isEmpty) return;
     try {
       final body = const JsonEncoder.withIndent('  ').convert({
-        'updated': DateTime.now().toIso8601String(),
+        'updated': clock().toIso8601String(),
         'planUpdated': plan.updated,
         ...progress.toJson(),
         'settings': settings.toJson(),
@@ -162,7 +166,7 @@ class AppState extends ChangeNotifier {
       });
       await _files.write('data/progress.json', '$body\n', 'Planner: ilerleme ${todayYmd()}');
       _dirty = false;
-      lastPush = DateTime.now();
+      lastPush = clock();
       await _prefs.setString(_kLastPush, lastPush!.toIso8601String());
       if (syncError != null) {
         syncError = null;
@@ -201,6 +205,56 @@ class AppState extends ChangeNotifier {
     await _prefs.setString(_kProgress, jsonEncode(progress.toJson()));
   }
 
+  /// Back in the app: takes taps from the Now Bar and the widgets, then the plan.
+  Future<void> onResume() async {
+    if (!ready) return;
+    await takeNativeActions();
+    notifyListeners(); // the day may have changed
+    await pull();
+  }
+
+  /// Applies what was tapped in the Now Bar or on a widget while the app was away.
+  /// Done before every snapshot, so the snapshot never undoes such a tap.
+  Future<void> takeNativeActions() async {
+    final list = await LiveBridge.takeActions();
+    if (list.isEmpty) return;
+    for (final a in list) {
+      applyAction(a);
+    }
+    await _saveLocal();
+    notifyListeners();
+    _schedulePush();
+  }
+
+  /// One tap from the Now Bar or a widget: done, tomorrow, count, tick or review.
+  void applyAction(Map<String, dynamic> a) {
+    final date = '${a['date'] ?? ''}';
+    if (!RegExp(r'^\d{4}-\d\d-\d\d$').hasMatch(date)) return;
+    final id = '${a['id'] ?? ''}';
+    TaskView? task() {
+      for (final t in tasksFor(date)) {
+        if (t.id == id) return t;
+      }
+      return null;
+    }
+
+    switch (a['type']) {
+      case 'done':
+        if (task() != null) progress.done[id] = date;
+      case 'tomorrow':
+        final t = task();
+        if (t != null) _move(t, ymd(addDays(parseYmd(date), 1)));
+      case 'count':
+        final d = progress.day(date);
+        final n = (d.counts[id] ?? 0) + ((a['n'] as num?)?.toInt() ?? 0);
+        d.counts[id] = n < 0 ? 0 : n;
+      case 'tick':
+        progress.day(date).ticks.add(id);
+      case 'review':
+        progress.day(date).review = true;
+    }
+  }
+
   void _changed({bool push = true}) {
     notifyListeners();
     unawaited(_saveLocal());
@@ -208,10 +262,11 @@ class AppState extends ChangeNotifier {
     if (push) _schedulePush();
   }
 
-  Future<void> _refreshWidgets() {
+  Future<void> _refreshWidgets() async {
     _remTimer?.cancel();
     _remTimer = Timer(const Duration(seconds: 2), () => ReminderService.reschedule(this));
-    return WidgetBridge.update(this);
+    await takeNativeActions();
+    await WidgetBridge.update(this);
   }
 
   Timer? _remTimer;
@@ -223,23 +278,47 @@ class AppState extends ChangeNotifier {
     return t != null && t.isAfter(plan.updatedAt);
   }
 
+  /// The day a plan task was moved to in the app, or null when it stays where the plan put it.
+  String? _movedTo(String id) {
+    final e = progress.taskEdits[id];
+    if (e == null || !_editWins(e.at)) return null;
+    final d = e.fields['date'];
+    return d is String && d.isNotEmpty ? d : null;
+  }
+
+  TaskView? _view(PlanTask t, String date) {
+    final rm = progress.removedAt[t.id];
+    if (rm != null && _editWins(rm)) return null;
+    var task = t;
+    final e = progress.taskEdits[t.id];
+    if (e != null && _editWins(e.at)) {
+      task = t.copyWith(
+        title: e.fields['title'] as String?,
+        detail: e.fields['detail'] as String?,
+        subject: e.fields['subject'] as String?,
+      );
+    }
+    return TaskView(task, date, done: progress.done.containsKey(t.id));
+  }
+
   List<TaskView> tasksFor(String date) {
     final out = <TaskView>[];
-    final day = plan.days[date];
-    if (day != null) {
-      for (final t in day.tasks) {
-        final rm = progress.removedAt[t.id];
-        if (rm != null && _editWins(rm)) continue;
-        var task = t;
-        final e = progress.taskEdits[t.id];
-        if (e != null && _editWins(e.at)) {
-          task = t.copyWith(
-            title: e.fields['title'] as String?,
-            detail: e.fields['detail'] as String?,
-            subject: e.fields['subject'] as String?,
-          );
+    for (final t in plan.days[date]?.tasks ?? const <PlanTask>[]) {
+      final to = _movedTo(t.id);
+      if (to != null && to != date) continue;
+      final v = _view(t, date);
+      if (v != null) out.add(v);
+    }
+    // Tasks moved here from another day.
+    for (final id in progress.taskEdits.keys) {
+      if (_movedTo(id) != date) continue;
+      for (final day in plan.days.values) {
+        if (day.date == date) continue;
+        for (final t in day.tasks) {
+          if (t.id != id) continue;
+          final v = _view(t, date);
+          if (v != null) out.add(v);
         }
-        out.add(TaskView(task, date, done: progress.done.containsKey(t.id)));
       }
     }
     for (final a in progress.added) {
@@ -247,15 +326,63 @@ class AppState extends ChangeNotifier {
         out.add(TaskView(a.task, date, added: true, done: progress.done.containsKey(a.id)));
       }
     }
+    final first = progress.focus[date];
+    if (first != null) {
+      final i = out.indexWhere((t) => t.id == first);
+      if (i > 0) out.insert(0, out.removeAt(i));
+    }
     return out;
   }
 
-  String noteFor(String date) => plan.days[date]?.note ?? '';
+  /// Puts a task first on its day.
+  void putFirst(TaskView t) {
+    progress.focus[t.date] = t.id;
+    _changed();
+  }
+
+  void moveTask(TaskView t, String date) {
+    if (date == t.date) return;
+    _move(t, date);
+    _changed();
+  }
+
+  /// Undo of a move: finds the task on the day it went to and puts it back.
+  void moveBack(String id, String on, String to) {
+    for (final t in tasksFor(on)) {
+      if (t.id == id) {
+        moveTask(t, to);
+        return;
+      }
+    }
+  }
+
+  /// Undo of a finished task.
+  void reopen(String id) {
+    if (progress.done.remove(id) != null) _changed();
+  }
+
+  void _move(TaskView t, String date) {
+    final now = clock().toIso8601String();
+    if (progress.focus[t.date] == t.id) progress.focus.remove(t.date);
+    if (t.added) {
+      final a = progress.added.firstWhere((x) => x.id == t.id);
+      a.date = date;
+      a.at = now;
+      return;
+    }
+    progress.taskEdits[t.id] =
+        Edit({'title': t.task.title, 'detail': t.task.detail, 'subject': t.task.subject, 'date': date}, now);
+  }
+
+  /// The day's note without its daily items, which are part of the minimum.
+  String noteFor(String date) => plainNote(plan.days[date]?.note ?? '');
+
+  List<DailyItem> dailyFor(String date) => dailyItems(plan.days[date]?.note ?? '');
 
   /// Unfinished tasks from the last two weeks that carry into today.
   List<TaskView> carried() {
     if (!settings.carryOver) return const [];
-    final today = dateOnly(DateTime.now());
+    final today = dateOnly(clock());
     final out = <TaskView>[];
     for (var i = 14; i >= 1; i--) {
       final d = ymd(addDays(today, -i));
@@ -273,31 +400,35 @@ class AppState extends ChangeNotifier {
     _changed();
   }
 
-  void editTask(TaskView t, {required String title, required String detail, required String subject}) {
-    final now = DateTime.now().toIso8601String();
+  void editTask(TaskView t,
+      {required String title, required String detail, required String subject, String? date}) {
+    final now = clock().toIso8601String();
     if (t.added) {
       final a = progress.added.firstWhere((x) => x.id == t.id);
       a.task = a.task.copyWith(title: title, detail: detail, subject: subject);
+      if (date != null) a.date = date;
       a.at = now;
     } else {
-      progress.taskEdits[t.id] = Edit({'title': title, 'detail': detail, 'subject': subject}, now);
+      final to = date != null && date != t.date ? date : _movedTo(t.id);
+      progress.taskEdits[t.id] =
+          Edit({'title': title, 'detail': detail, 'subject': subject, if (to != null) 'date': to}, now);
     }
     _changed();
   }
 
   void addTask(String date, {required String title, String detail = '', String subject = ''}) {
-    final id = '$date#a${DateTime.now().millisecondsSinceEpoch}';
+    final id = '$date#a${clock().millisecondsSinceEpoch}';
     progress.added.add(AddedTask(
       id: id,
       date: date,
       task: PlanTask(id: id, title: title, detail: detail, subject: subject),
-      at: DateTime.now().toIso8601String(),
+      at: clock().toIso8601String(),
     ));
     _changed();
   }
 
   void deleteTask(TaskView t) {
-    final now = DateTime.now().toIso8601String();
+    final now = clock().toIso8601String();
     if (t.added) {
       final a = progress.added.firstWhere((x) => x.id == t.id);
       a.deleted = true;
@@ -309,6 +440,18 @@ class AppState extends ChangeNotifier {
     _changed();
   }
 
+  /// Brings back a task removed by [deleteTask].
+  void restoreTask(TaskView t) {
+    if (t.added) {
+      progress.added.firstWhere((x) => x.id == t.id)
+        ..deleted = false
+        ..at = clock().toIso8601String();
+    } else {
+      progress.removedAt.remove(t.id);
+    }
+    _changed();
+  }
+
   // ---------------------------------------------------------------- minimums
 
   int targetFor(Goal g, String date) => g.targets[dayGroup(parseYmd(date))] ?? 0;
@@ -317,12 +460,45 @@ class AppState extends ChangeNotifier {
 
   bool reviewDone(String date) => progress.days[date]?.review ?? false;
 
-  bool minimumMet(String date) {
-    if (!reviewDone(date)) return false;
-    for (final g in settings.goals) {
-      if (countFor(g, date) < targetFor(g, date)) return false;
-    }
-    return true;
+  bool tickDone(String date, String name) => progress.days[date]?.ticks.contains(name) ?? false;
+
+  /// The day's minimum, line by line: question goals, daily items, the review.
+  List<MinItem> minItems(String date) => [
+        for (final g in settings.goals)
+          if (targetFor(g, date) > 0 || countFor(g, date) > 0)
+            MinItem(
+              kind: 'goal',
+              name: g.name,
+              count: countFor(g, date),
+              target: targetFor(g, date),
+              done: countFor(g, date) >= targetFor(g, date),
+            ),
+        for (final d in dailyFor(date))
+          MinItem(
+            kind: 'tick',
+            name: d.name,
+            note: d.until.isEmpty ? 'Her gün' : '${d.until} her gün',
+            done: tickDone(date, d.name),
+          ),
+        if (settings.reviewMinutes > 0)
+          MinItem(
+            kind: 'review',
+            name: '${settings.reviewMinutes} dk konu tekrarı',
+            note: 'Günün matematik ya da fizik konusu',
+            done: reviewDone(date),
+          ),
+      ];
+
+  bool minimumMet(String date) => minItems(date).every((m) => m.done);
+
+  /// Tasks and minimum both finished: the day's lantern is lit.
+  bool dayLit(String date) =>
+      date.compareTo(todayYmd()) <= 0 && minimumMet(date) && tasksFor(date).every((t) => t.done);
+
+  void toggleTick(String date, String name) {
+    final d = progress.day(date);
+    if (!d.ticks.remove(name)) d.ticks.add(name);
+    _changed();
   }
 
   void setCount(String date, Goal g, int n) {
@@ -349,6 +525,49 @@ class AppState extends ChangeNotifier {
     return date.compareTo(today) < 0 ? DayStatus.late : DayStatus.upcoming;
   }
 
+  // ---------------------------------------------------------------- exams
+
+  static bool isExam(Deadline d) =>
+      d.start != null && (d.id.startsWith('exam') || (d.title.toLowerCase().contains('yazılı') && d.start == (d.end ?? d.start)));
+
+  /// A stretch of exam days ("2. yazılılar"), not one exam.
+  static bool isExamPeriod(Deadline d) => !isExam(d) && d.title.toLowerCase().contains('yazılı');
+
+  /// Exams still ahead, from the plan and from e-Okul, nearest first. The plan's entry
+  /// wins when both have the same subject on the same day.
+  List<ExamItem> examsAhead({int days = 45}) {
+    final today = dateOnly(clock());
+    final out = <ExamItem>[];
+    for (final d in plan.deadlines.where(isExam)) {
+      final left = daysBetween(today, parseYmd(d.start!));
+      if (left < 0 || left > days) continue;
+      final m = RegExp(r'^(.*?)\s*(?:\((.*)\))?$').firstMatch(d.title)!;
+      final name = m.group(1)!.trim();
+      out.add(ExamItem(key: subjectKey(name), name: name, detail: (m.group(2) ?? '').trim(), date: d.start!));
+    }
+    for (final e in school.upcomingExams(days: days)) {
+      final k = subjectKey(e.title);
+      if (out.any((x) => x.date == e.date && x.key == k)) continue;
+      out.add(ExamItem(key: k, name: k == 'diger' ? e.title : '${subjectNames[k]} yazılı', detail: 'e-Okul', date: e.date));
+    }
+    out.sort((a, b) => a.date.compareTo(b.date));
+    return out;
+  }
+
+  /// The next deadline of an IA or the EE, found by its name in the calendar.
+  Deadline? deadlineOf(Piece p) {
+    final today = todayYmd();
+    final names = {p.name, p.name.replaceFirst('Matematik', 'Mat')};
+    final list = plan.deadlines
+        .where((d) =>
+            d.start != null &&
+            (d.end ?? d.start!).compareTo(today) >= 0 &&
+            names.any((n) => RegExp('(^|[^A-Za-zÇĞİÖŞÜçğıöşü])${RegExp.escape(n)}(\$|[^A-Za-zÇĞİÖŞÜçğıöşü])').hasMatch(d.title)))
+        .toList()
+      ..sort((a, b) => a.start!.compareTo(b.start!));
+    return list.isEmpty ? null : list.first;
+  }
+
   // ---------------------------------------------------------------- pieces
 
   List<Piece> get pieces => plan.pieces.map((p) {
@@ -360,7 +579,7 @@ class AppState extends ChangeNotifier {
       }).toList();
 
   void editPiece(Piece p, {required String state, required String next}) {
-    progress.pieceEdits[p.id] = Edit({'state': state, 'next': next}, DateTime.now().toIso8601String());
+    progress.pieceEdits[p.id] = Edit({'state': state, 'next': next}, clock().toIso8601String());
     _changed();
   }
 
@@ -422,6 +641,11 @@ class AppState extends ChangeNotifier {
       if (s.name == subject) return s.level;
     }
     return '';
+  }
+
+  void setName(String v) {
+    settings.name = v.trim();
+    _changed(push: false);
   }
 
   void setCarryOver(bool v) {

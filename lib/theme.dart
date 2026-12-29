@@ -211,11 +211,17 @@ class T {
   static TextStyle body(BuildContext c,
           {double size = 14, Color? color, FontWeight weight = FontWeight.w400, double height = 1.45}) =>
       TextStyle(
-          fontFamily: 'Inter', fontSize: snap(size), fontWeight: weight, height: height, color: color ?? PC.of(c).ink);
+          fontFamily: 'Inter',
+          fontSize: snap(size),
+          fontWeight: weight,
+          letterSpacing: 0,
+          height: height,
+          color: color ?? PC.of(c).ink);
 
   static TextStyle mono(BuildContext c, {double size = 12, Color? color, FontWeight weight = FontWeight.w500}) =>
       TextStyle(
         fontFamily: 'JetBrainsMono',
+        letterSpacing: 0,
         fontSize: snap(size),
         fontWeight: weight,
         color: color ?? PC.of(c).muted,
@@ -249,7 +255,7 @@ ThemeData buildTheme(PC c) {
     bottomSheetTheme: BottomSheetThemeData(
       backgroundColor: c.bg,
       surfaceTintColor: Colors.transparent,
-      shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(18))),
+      shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(22))),
     ),
     dialogTheme: DialogThemeData(backgroundColor: c.paper, surfaceTintColor: Colors.transparent),
     snackBarTheme: SnackBarThemeData(
@@ -271,7 +277,7 @@ ThemeData buildTheme(PC c) {
 InputDecoration fieldDeco(BuildContext context, {String? label, String? hint}) {
   final c = PC.of(context);
   OutlineInputBorder b(Color col, [double w = 1]) =>
-      OutlineInputBorder(borderRadius: BorderRadius.circular(8), borderSide: BorderSide(color: col, width: w));
+      OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide(color: col, width: w));
   return InputDecoration(
     labelText: label,
     hintText: hint,
