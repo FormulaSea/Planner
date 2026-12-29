@@ -2,7 +2,9 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import '../dates.dart';
+import '../eokul/school_store.dart';
 import '../state.dart';
+import '../subjects.dart';
 import '../theme.dart';
 import '../ui/common.dart';
 import 'sheets.dart';
@@ -19,119 +21,180 @@ class _WeekScreenState extends State<WeekScreen> {
   @override
   Widget build(BuildContext context) {
     final s = context.watch<AppState>();
+    context.watch<SchoolStore>();
     final c = PC.of(context);
-    final monday = addDays(mondayOf(DateTime.now()), 7 * _offset);
+    final monday = addDays(mondayOf(clock()), 7 * _offset);
     final dates = [for (var i = 0; i < 7; i++) ymd(addDays(monday, i))];
-    final today = todayYmd();
 
-    var taskTotal = 0, taskDone = 0, minDays = 0, qDone = 0, qTarget = 0;
+    var tasks = 0, tasksDone = 0, minDays = 0, asked = 0, target = 0;
     for (final d in dates) {
       final ts = s.tasksFor(d);
-      taskTotal += ts.length;
-      taskDone += ts.where((t) => t.done).length;
+      tasks += ts.length;
+      tasksDone += ts.where((t) => t.done).length;
       if (s.minimumMet(d)) minDays++;
       for (final g in s.settings.goals) {
-        final n = s.countFor(g, d);
-        final t = s.targetFor(g, d);
-        qDone += n;
-        qTarget += t;
+        asked += s.countFor(g, d);
+        target += s.targetFor(g, d);
       }
     }
+    final sunday = addDays(monday, 6);
 
     return ListView(
-      padding: const EdgeInsets.fromLTRB(20, 12, 20, 32),
+      padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
       children: [
         PageHeader(
-          kicker: weekRange(monday),
-          title: _offset == 0 ? 'Hafta' : (_offset == 1 ? 'Gelecek hafta' : (_offset == -1 ? 'Geçen hafta' : 'Hafta')),
+          kicker: _range(monday, sunday),
+          title: switch (_offset) { 1 => 'Gelecek hafta', -1 => 'Geçen hafta', _ => 'Hafta' },
           trailing: Row(
             mainAxisSize: MainAxisSize.min,
             children: [
-              IconButton(
-                onPressed: () => setState(() => _offset--),
-                icon: Icon(Icons.chevron_left_rounded, color: c.sl),
-                visualDensity: VisualDensity.compact,
-              ),
-              IconButton(
-                onPressed: () => setState(() => _offset++),
-                icon: Icon(Icons.chevron_right_rounded, color: c.sl),
-                visualDensity: VisualDensity.compact,
-              ),
+              BoxButton(icon: 'left', label: 'Önceki hafta', onTap: () => setState(() => _offset--)),
+              const SizedBox(width: 6),
+              BoxButton(icon: 'right', label: 'Sonraki hafta', onTap: () => setState(() => _offset++)),
             ],
           ),
         ),
-        _Quick(items: [
-          ('Gün işi', '$taskDone / $taskTotal'),
-          ('Minimum', '$minDays / 7'),
-          ('Soru', '$qDone / $qTarget'),
-        ]),
-        const SizedBox(height: 18),
-        HairList(
-          children: [
-            for (final d in dates) _DayRow(date: d, isToday: d == today),
-          ],
+        Paper(
+          padding: const EdgeInsets.fromLTRB(14, 18, 14, 14),
+          child: Column(
+            children: [
+              LanternRope(dates: dates),
+              const SizedBox(height: 10),
+              Text('İşleri ve minimumu biten günün feneri yanar.',
+                  textAlign: TextAlign.center, style: T.body(context, size: 12, color: c.muted)),
+              const SizedBox(height: 12),
+              const Divider(),
+              const SizedBox(height: 12),
+              StatRow([
+                ('$tasksDone', '$tasks', 'iş'),
+                ('$minDays', '7', 'gün minimum'),
+                ('$asked', '$target', 'soru'),
+              ]),
+            ],
+          ),
         ),
-        const SizedBox(height: 14),
-        Row(
-          children: [
-            _Legend(color: c.ok, label: 'tamam'),
-            const SizedBox(width: 14),
-            _Legend(color: c.warn, label: 'kaydı'),
-            const SizedBox(width: 14),
-            _Legend(color: c.line2, label: 'bekliyor'),
-            const Spacer(),
-            GhostButton(
-              label: '+ İş ekle',
-              onTap: () => showTaskSheet(context, date: dates.contains(today) ? today : dates.first),
-            ),
-          ],
+        Paper(
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 2),
+          child: HairList(children: [for (final d in dates) _DayRow(date: d)]),
         ),
-        const SizedBox(height: 10),
-        Text('Plan GitHub\'dan gelir. Bir güne dokunup işini değiştirebilir ya da yeni iş ekleyebilirsin.',
-            style: T.body(context, size: 12.5, color: c.muted)),
+        _NextWeek(monday: addDays(monday, 7)),
       ],
     );
   }
+
+  static String _range(DateTime a, DateTime b) =>
+      a.month == b.month ? '${a.day} – ${dayMonth(b)}' : '${dayMonth(a)} – ${dayMonth(b)}';
 }
 
-class _Quick extends StatelessWidget {
-  final List<(String, String)> items;
-  const _Quick({required this.items});
+/// Seven lanterns on a cord, one per day.
+class LanternRope extends StatelessWidget {
+  final List<String> dates;
+  const LanternRope({super.key, required this.dates});
 
   @override
   Widget build(BuildContext context) {
+    final s = context.watch<AppState>();
     final c = PC.of(context);
-    return Container(
-      decoration: BoxDecoration(
-        border: Border(top: BorderSide(color: c.ink), bottom: BorderSide(color: c.line)),
-      ),
-      child: IntrinsicHeight(
-        child: Row(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
+    final today = todayYmd();
+    return Stack(
+      clipBehavior: Clip.none,
+      children: [
+        Positioned(
+          left: 0,
+          right: 0,
+          top: -6,
+          height: 12,
+          child: CustomPaint(painter: _CordPainter(c.sl)),
+        ),
+        Row(
           children: [
-            for (var i = 0; i < items.length; i++)
+            for (final d in dates)
               Expanded(
-                child: Container(
-                  padding: EdgeInsets.fromLTRB(i == 0 ? 0 : 12, 12, 8, 12),
-                  decoration: BoxDecoration(
-                    border: i == items.length - 1 ? null : Border(right: BorderSide(color: c.line)),
-                  ),
+                child: InkWell(
+                  borderRadius: BorderRadius.circular(12),
+                  onTap: () => showDaySheet(context, d),
                   child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text(items[i].$1, style: T.body(context, size: 12.5, color: c.muted)),
-                      const SizedBox(height: 4),
-                      FittedBox(
-                        fit: BoxFit.scaleDown,
-                        alignment: Alignment.centerLeft,
-                        child: Text(items[i].$2, style: T.display(context, size: 22)),
-                      ),
+                      Lamp(lit: s.dayLit(d), width: 28),
+                      const SizedBox(height: 2),
+                      Text(kDayShort[parseYmd(d).weekday - 1],
+                          style: T.body(context,
+                              size: 12,
+                              color: d == today ? c.accent : c.muted,
+                              weight: d == today ? FontWeight.w600 : FontWeight.w400)),
+                      Text('${parseYmd(d).day}',
+                          style: T.body(context, weight: d == today ? FontWeight.w600 : FontWeight.w400)),
                     ],
                   ),
                 ),
               ),
           ],
         ),
+      ],
+    );
+  }
+}
+
+class _CordPainter extends CustomPainter {
+  final Color color;
+  _CordPainter(this.color);
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final x = size.width / 700, y = size.height / 16;
+    final p = Path()
+      ..moveTo(0, 2 * y)
+      ..quadraticBezierTo(25 * x, 5 * y, 50 * x, 8 * y);
+    for (var i = 1; i < 7; i++) {
+      p.quadraticBezierTo(i * 100 * x, 15 * y, (i * 100 + 50) * x, 8 * y);
+    }
+    p.quadraticBezierTo(675 * x, 5 * y, 700 * x, 2 * y);
+    canvas.drawPath(
+        p,
+        Paint()
+          ..color = color
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = 1.2);
+  }
+
+  @override
+  bool shouldRepaint(covariant _CordPainter old) => old.color != color;
+}
+
+/// Figures side by side: "1 / 7 gün minimum".
+class StatRow extends StatelessWidget {
+  final List<(String, String, String)> items;
+  const StatRow(this.items, {super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    final c = PC.of(context);
+    return IntrinsicHeight(
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          for (var i = 0; i < items.length; i++)
+            Expanded(
+              child: Container(
+                padding: EdgeInsets.only(left: i == 0 ? 2 : 14, right: 4),
+                decoration: BoxDecoration(border: i == 0 ? null : Border(left: BorderSide(color: c.line))),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    FittedBox(
+                      fit: BoxFit.scaleDown,
+                      child: Text.rich(TextSpan(children: [
+                        TextSpan(text: items[i].$1, style: T.display(context, size: 20)),
+                        if (items[i].$2.isNotEmpty)
+                          TextSpan(text: ' / ${items[i].$2}', style: T.body(context, color: c.muted)),
+                      ])),
+                    ),
+                    Text(items[i].$3, style: T.body(context, size: 12, color: c.muted)),
+                  ],
+                ),
+              ),
+            ),
+        ],
       ),
     );
   }
@@ -139,59 +202,80 @@ class _Quick extends StatelessWidget {
 
 class _DayRow extends StatelessWidget {
   final String date;
-  final bool isToday;
-  const _DayRow({required this.date, required this.isToday});
+  const _DayRow({required this.date});
 
   @override
   Widget build(BuildContext context) {
     final s = context.watch<AppState>();
     final c = PC.of(context);
     final d = parseYmd(date);
+    final today = date == todayYmd();
     final tasks = s.tasksFor(date);
-    final status = s.statusFor(date);
-    final (label, dot) = switch (status) {
-      DayStatus.done => ('tamam', c.ok),
-      DayStatus.late => ('kaydı', c.warn),
-      DayStatus.today => ('bugün', c.accent),
-      DayStatus.upcoming => ('bekliyor', c.line2),
-      DayStatus.minimum => ('minimum', c.line),
-    };
-    final quiet = tasks.isEmpty;
+    var note = s.noteFor(date);
+    if (note.endsWith('.')) note = note.substring(0, note.length - 1);
+    if (tasks.isEmpty && note.isEmpty) note = 'Yalnızca minimum';
     return InkWell(
       onTap: () => showDaySheet(context, date),
       child: Padding(
-        padding: const EdgeInsets.symmetric(vertical: 11),
+        padding: const EdgeInsets.symmetric(vertical: 13),
         child: Row(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             SizedBox(
-              width: 62,
-              child: Text(
-                '${isToday ? '* ' : ''}${shortDay(d)}',
-                style: T.mono(context, size: 12, color: isToday ? c.accent : c.muted),
-              ),
-            ),
-            Expanded(
+              width: 40,
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  if (quiet)
-                    Text(s.noteFor(date).isEmpty ? 'Yalnızca minimum' : s.noteFor(date),
-                        style: T.body(context, color: c.muted))
-                  else
-                    for (final t in tasks)
-                      Text(
-                        t.task.title,
-                        style: T.body(context, weight: isToday ? FontWeight.w600 : FontWeight.w400).copyWith(
-                              decoration: t.done ? TextDecoration.lineThrough : null,
-                              color: t.done ? c.muted : c.ink,
-                            ),
-                      ),
+                  Text(kDayShort[d.weekday - 1],
+                      style: T.body(context,
+                          size: 12,
+                          height: 1.3,
+                          color: today ? c.accent : c.muted,
+                          weight: today ? FontWeight.w600 : FontWeight.w400)),
+                  Text('${d.day}',
+                      style: T.display(context,
+                          size: 20,
+                          color: today ? c.accent : c.ink,
+                          weight: today ? FontWeight.w600 : FontWeight.w500)),
                 ],
               ),
             ),
-            const SizedBox(width: 8),
-            StatusPill(label: label, dot: dot, strong: isToday),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Padding(
+                padding: const EdgeInsets.only(top: 2),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  spacing: 7,
+                  children: [
+                    for (final t in tasks)
+                      Row(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Padding(
+                            padding: const EdgeInsets.only(top: 2),
+                            child: SubjectIcon('${t.task.subject} ${t.task.title}', size: 17),
+                          ),
+                          const SizedBox(width: 8),
+                          Expanded(
+                            child: Text(
+                              t.task.title,
+                              style: T.body(context,
+                                      weight: today ? FontWeight.w500 : FontWeight.w400,
+                                      color: t.done ? c.muted : c.ink)
+                                  .copyWith(
+                                      decoration: t.done ? TextDecoration.lineThrough : null,
+                                      decorationColor: c.muted),
+                            ),
+                          ),
+                        ],
+                      ),
+                    if (note.isNotEmpty) Text(note, style: T.body(context, size: 12, color: c.muted)),
+                  ],
+                ),
+              ),
+            ),
+            Padding(padding: const EdgeInsets.only(top: 10), child: SIcon('right', size: 16, color: c.muted)),
           ],
         ),
       ),
@@ -199,18 +283,42 @@ class _DayRow extends StatelessWidget {
   }
 }
 
-class _Legend extends StatelessWidget {
-  final Color color;
-  final String label;
-  const _Legend({required this.color, required this.label});
+/// Exams and deadlines of the week after the one shown.
+class _NextWeek extends StatelessWidget {
+  final DateTime monday;
+  const _NextWeek({required this.monday});
 
   @override
-  Widget build(BuildContext context) => Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Container(width: 7, height: 7, decoration: BoxDecoration(color: color, shape: BoxShape.circle)),
-          const SizedBox(width: 5),
-          Text(label, style: T.body(context, size: 12, color: PC.of(context).muted)),
-        ],
-      );
+  Widget build(BuildContext context) {
+    final s = context.watch<AppState>();
+    final c = PC.of(context);
+    final from = ymd(monday), to = ymd(addDays(monday, 6));
+    bool inWeek(String d) => d.compareTo(from) >= 0 && d.compareTo(to) <= 0;
+    final items = <(String, String, String)>[
+      for (final e in s.examsAhead(days: 400))
+        if (inWeek(e.date)) (e.date, e.name, e.key),
+      for (final d in s.plan.deadlines)
+        if (d.start != null && inWeek(d.start!) && !AppState.isExam(d) && !AppState.isExamPeriod(d))
+          (d.start!, d.title, subjectKey(d.title)),
+    ]..sort((a, b) => a.$1.compareTo(b.$1));
+    if (items.isEmpty) return const SizedBox.shrink();
+    return Section(
+      title: 'Haftaya',
+      aside: _WeekScreenState._range(monday, addDays(monday, 6)),
+      child: HairList(children: [
+        for (final (date, title, key) in items)
+          ConstrainedBox(
+            constraints: const BoxConstraints(minHeight: 46),
+            child: Row(
+              children: [
+                SubjectIcon(key),
+                const SizedBox(width: 10),
+                Expanded(child: Text(title, style: T.body(context, weight: FontWeight.w500))),
+                Text(dateWithDay(parseYmd(date)), style: T.body(context, size: 12, color: c.muted)),
+              ],
+            ),
+          ),
+      ]),
+    );
+  }
 }

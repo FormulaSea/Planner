@@ -1,6 +1,7 @@
 package com.formulasea.planner
 
 import android.appwidget.AppWidgetManager
+import android.content.ComponentName
 import android.content.Context
 import android.content.SharedPreferences
 import android.content.res.ColorStateList
@@ -8,268 +9,168 @@ import android.view.View
 import android.widget.RemoteViews
 import es.antonborri.home_widget.HomeWidgetLaunchIntent
 import es.antonborri.home_widget.HomeWidgetProvider
-import org.json.JSONArray
-import org.json.JSONObject
 import java.time.DayOfWeek
 import java.time.LocalDate
 import java.time.temporal.ChronoUnit
 
-/** Reads the snapshot the app saves; every widget picks "today" by itself. */
-private object Snap {
-    val dayShort = arrayOf("Pzt", "Sal", "Çar", "Per", "Cum", "Cmt", "Paz")
-    val dayUpper = arrayOf("PZT", "SAL", "ÇAR", "PER", "CUM", "CMT", "PAZ")
-
-    fun load(prefs: SharedPreferences): JSONObject? = try {
-        prefs.getString("snapshot", null)?.let { JSONObject(it) }
-    } catch (e: Exception) {
-        null
-    }
-
-    fun day(s: JSONObject?, date: LocalDate): JSONObject? = s?.optJSONObject("days")?.optJSONObject(date.toString())
-
-    fun tasks(d: JSONObject?): JSONArray = d?.optJSONArray("tasks") ?: JSONArray()
-
-    fun firstOpenTitle(d: JSONObject?): String? {
-        val t = tasks(d)
-        for (i in 0 until t.length()) {
-            val o = t.getJSONObject(i)
-            if (!o.optBoolean("done")) return o.optString("title")
+object Widgets {
+    /** Redraws every widget on the home screen. */
+    fun update(ctx: Context) {
+        val m = AppWidgetManager.getInstance(ctx) ?: return
+        for (w in listOf(TodayWidget(), CountdownWidget(), TytWidget(), WeekWidget(), NextWidget())) {
+            val ids = m.getAppWidgetIds(ComponentName(ctx, w.javaClass))
+            if (ids.isNotEmpty()) w.draw(ctx, m, ids)
         }
-        return if (t.length() > 0) t.getJSONObject(0).optString("title") else null
     }
-
-    fun allDone(d: JSONObject?): Boolean {
-        val t = tasks(d)
-        if (t.length() == 0) return false
-        for (i in 0 until t.length()) if (!t.getJSONObject(i).optBoolean("done")) return false
-        return true
-    }
-
-    /** Unfinished tasks before [today] in the snapshot. */
-    fun carriedCount(s: JSONObject?, today: LocalDate): Int {
-        if (s == null || !s.optBoolean("carry", true)) return 0
-        var n = 0
-        for (i in 1..14) {
-            val t = tasks(day(s, today.minusDays(i.toLong())))
-            for (k in 0 until t.length()) if (!t.getJSONObject(k).optBoolean("done")) n++
-        }
-        return n
-    }
-
-    fun open(context: Context) = HomeWidgetLaunchIntent.getActivity(context, MainActivity::class.java)
 }
 
-
-/** Widget colours per theme (General Academic tokens). */
-private data class Pal(
-    val bg: Int, val ink: Int, val muted: Int, val accent: Int, val ok: Int, val warn: Int,
-    val track: Int, val dark: Boolean,
-)
-
-private fun c(hex: Long) = hex.toInt()
-
-private val palettes = mapOf(
-    "light" to Pal(R.drawable.w_bg_light, c(0xFF141414), c(0xFF6A665E), c(0xFFC4410C), c(0xFF2E7A4B), c(0xFF9A5B0A), c(0xFFE7E4DD), false),
-    "ivory" to Pal(R.drawable.w_bg_ivory, c(0xFF1E1A15), c(0xFF655C4E), c(0xFFB4471B), c(0xFF2F6E3F), c(0xFF93530A), c(0xFFE1D8C6), false),
-    "midnight" to Pal(R.drawable.w_bg_midnight, c(0xFFF1EEE8), c(0xFFA19C92), c(0xFFF0894A), c(0xFF6FCB91), c(0xFFE7B24E), c(0xFF2A2926), true),
-    "plum" to Pal(R.drawable.w_bg_plum, c(0xFFF3ECF4), c(0xFFAC98B1), c(0xFFF4A27A), c(0xFF74CFA0), c(0xFFE9B656), c(0xFF37283F), true),
-)
-
-private fun pal(s: JSONObject?) = palettes[s?.optString("theme")] ?: palettes.getValue("midnight")
-
-private fun RemoteViews.text(id: Int, color: Int) = setTextColor(id, color)
-
-private fun RemoteViews.bar(id: Int, fill: Int, track: Int) {
-    setColorStateList(id, "setProgressTintList", ColorStateList.valueOf(fill))
-    setColorStateList(id, "setProgressBackgroundTintList", ColorStateList.valueOf(track))
+private fun RemoteViews.say(id: Int, text: String, color: Int) {
+    setTextViewText(id, text)
+    setTextColor(id, color)
 }
 
-private fun RemoteViews.tintImage(id: Int, color: Int) = setInt(id, "setColorFilter", color)
+private fun RemoteViews.show(id: Int, on: Boolean) = setViewVisibility(id, if (on) View.VISIBLE else View.GONE)
 
+private fun RemoteViews.icon(id: Int, res: Int, color: Int) {
+    setImageViewResource(id, res)
+    setColorStateList(id, "setImageTintList", ColorStateList.valueOf(color))
+}
+
+/** Every widget reads the saved plan and picks "today" by itself, so it stays right after midnight. */
 abstract class PlannerWidget : HomeWidgetProvider() {
     abstract val layout: Int
-    abstract fun fill(context: Context, v: RemoteViews, s: JSONObject?, today: LocalDate)
+    abstract fun fill(ctx: Context, v: RemoteViews, plan: Plan?, p: Pal, today: LocalDate)
+    open fun background(p: Pal) = p.card
 
-    override fun onUpdate(
-        context: Context,
-        appWidgetManager: AppWidgetManager,
-        appWidgetIds: IntArray,
-        widgetData: SharedPreferences
-    ) {
-        val s = Snap.load(widgetData)
-        val today = LocalDate.now()
-        for (id in appWidgetIds) {
-            val v = RemoteViews(context.packageName, layout)
-            v.setInt(R.id.root, "setBackgroundResource", pal(s).bg)
-            try {
-                fill(context, v, s, today)
-            } catch (e: Exception) {
-                // Keep the last good layout rather than crash the launcher.
-            }
-            v.setOnClickPendingIntent(R.id.root, Snap.open(context))
-            appWidgetManager.updateAppWidget(id, v)
+    override fun onUpdate(context: Context, appWidgetManager: AppWidgetManager, appWidgetIds: IntArray, widgetData: SharedPreferences) =
+        draw(context, appWidgetManager, appWidgetIds)
+
+    fun draw(ctx: Context, m: AppWidgetManager, ids: IntArray) {
+        try {
+            m.updateAppWidget(ids, views(ctx))
+        } catch (e: Exception) {
+            // Keep the last good drawing rather than crash.
         }
+    }
+
+    fun views(ctx: Context): RemoteViews {
+        val plan = Plan.load(ctx)
+        val p = Pal.of(plan)
+        val v = RemoteViews(ctx.packageName, layout)
+        v.setInt(R.id.root, "setBackgroundResource", background(p))
+        v.setOnClickPendingIntent(R.id.root, HomeWidgetLaunchIntent.getActivity(ctx, MainActivity::class.java))
+        fill(ctx, v, plan, p, LocalDate.now())
+        return v
     }
 }
 
 class TodayWidget : PlannerWidget() {
     override val layout = R.layout.widget_today
 
-    override fun fill(context: Context, v: RemoteViews, s: JSONObject?, today: LocalDate) {
-        val p = pal(s)
-        val d = Snap.day(s, today)
-        val dow = today.dayOfWeek.value - 1
-        v.setTextViewText(R.id.kicker, "BUGÜN · ${Snap.dayUpper[dow]} ${today.dayOfMonth}")
-        v.text(R.id.kicker, p.accent)
-        val title = Snap.firstOpenTitle(d) ?: d?.optString("note")?.takeIf { it.isNotEmpty() } ?: "Yalnızca minimum"
-        v.setTextViewText(R.id.title, if (Snap.allDone(d)) "✓ $title" else title)
-        v.text(R.id.title, p.ink)
+    override fun fill(ctx: Context, v: RemoteViews, plan: Plan?, p: Pal, today: LocalDate) {
+        val tasks = plan?.tasks(today) ?: emptyList()
+        val mins = plan?.minimum(today) ?: emptyList()
+        val open = tasks.filter { !it.done }
+        val first = open.firstOrNull()
+        val finished = plan?.lit(today) == true
+        val carried = plan?.carried(today) ?: 0
 
-        val carried = Snap.carriedCount(s, today)
-        v.setViewVisibility(R.id.carried, if (carried > 0) View.VISIBLE else View.GONE)
-        v.setTextViewText(R.id.carried, "+$carried kalan")
-        v.text(R.id.carried, p.warn)
-
-        val goals = d?.optJSONArray("goals") ?: JSONArray()
-        val slots = arrayOf(
-            intArrayOf(R.id.goal1, R.id.goal1_name, R.id.goal1_count, R.id.goal1_bar),
-            intArrayOf(R.id.goal2, R.id.goal2_name, R.id.goal2_count, R.id.goal2_bar),
-            intArrayOf(R.id.goal3, R.id.goal3_name, R.id.goal3_count, R.id.goal3_bar),
+        v.say(R.id.kicker, if (first != null) "Günün işi" else "${dayLong[today.dayOfWeek.value - 1]} ${today.dayOfMonth}", p.accent)
+        v.show(R.id.carried, carried > 0)
+        v.say(R.id.carried, "dünden $carried iş", p.warn)
+        v.say(
+            R.id.title,
+            when {
+                first != null -> first.title
+                finished -> "Bugün bitti"
+                tasks.isNotEmpty() -> "İşler bitti, minimum kaldı"
+                else -> "Bugün yalnızca minimum"
+            },
+            p.ink,
         )
-        for ((i, slot) in slots.withIndex()) {
-            if (i >= goals.length()) {
-                v.setViewVisibility(slot[0], View.GONE)
-                continue
-            }
-            val g = goals.getJSONObject(i)
-            val target = g.optInt("target")
-            val count = g.optInt("count")
-            val met = count >= target
-            v.setViewVisibility(slot[0], View.VISIBLE)
-            v.setTextViewText(slot[1], g.optString("name"))
-            v.text(slot[1], p.ink)
-            v.setTextViewText(slot[2], "$count/$target")
-            v.text(slot[2], if (met) p.ok else p.muted)
-            val pct = if (target <= 0) 100 else (count * 100 / target).coerceIn(0, 100)
-            v.setProgressBar(slot[3], 100, pct, false)
-            v.bar(slot[3], if (met) p.ok else p.ink, p.track)
+        val next = open.getOrNull(1)
+        v.show(R.id.row1, next != null)
+        if (next != null) {
+            v.icon(R.id.icon1, subjectIcon(next.key), p.tone(next.key))
+            v.say(R.id.text1, next.title, p.ink2)
         }
-        val reviewDone = d?.optBoolean("review") ?: false
-        if (reviewDone) {
-            v.setImageViewResource(R.id.review_box, if (p.dark) R.drawable.w_box_on_dark else R.drawable.w_box_on_light)
-            v.setInt(R.id.review_box, "setColorFilter", 0)
-        } else {
-            v.setImageViewResource(R.id.review_box, R.drawable.w_box)
-            v.tintImage(R.id.review_box, p.muted)
+        v.show(R.id.row2, mins.isNotEmpty())
+        val met = mins.count { it.done }
+        val all = met == mins.size
+        v.icon(R.id.icon2, if (all) R.drawable.ic_s_check else R.drawable.ic_s_target, if (all) p.ok else p.sl)
+        v.say(R.id.text2, if (all) "Minimum tamam" else "Minimum $met / ${mins.size}", if (all) p.ok else p.ink2)
+
+        v.show(R.id.done, first != null)
+        if (first != null) {
+            v.setColorStateList(R.id.done, "setBackgroundTintList", ColorStateList.valueOf(p.ink))
+            v.setTextColor(R.id.done, p.onInk)
+            v.setOnClickPendingIntent(R.id.done, NowBar.tap(ctx, "done", today, first.id, 0))
         }
-        v.setTextViewText(R.id.review_label, "${s?.optInt("reviewMinutes", 20) ?: 20} dk")
-        v.text(R.id.review_label, p.ink)
+        val art = first?.art?.takeIf { it.isNotEmpty() } ?: "lantern"
+        // The topic drawings are upright, with the object in the upper half.
+        val pic = if ('-' in art) Art.picture(ctx, art, 118, 176, 1.4f, .24f) else Art.picture(ctx, art, 118, 176)
+        if (pic != null) v.setImageViewBitmap(R.id.art, pic)
     }
 }
 
 class CountdownWidget : PlannerWidget() {
     override val layout = R.layout.widget_countdown
+    override fun background(p: Pal) = R.drawable.w_bg_night
 
-    override fun fill(context: Context, v: RemoteViews, s: JSONObject?, today: LocalDate) {
-        val p = pal(s)
-        v.text(R.id.kicker, p.accent)
-        v.text(R.id.days, p.ink)
-        v.text(R.id.unit, p.ink)
-        v.text(R.id.title, p.ink)
-        v.text(R.id.label, p.muted)
-        val list = s?.optJSONArray("deadlines") ?: JSONArray()
-        var best: JSONObject? = null
-        var bestStart: LocalDate? = null
-        for (i in 0 until list.length()) {
-            val o = list.getJSONObject(i)
-            val start = runCatching { LocalDate.parse(o.optString("start")) }.getOrNull() ?: continue
-            val end = runCatching { LocalDate.parse(o.optString("end")) }.getOrNull() ?: start
-            if (end.isBefore(today)) continue
-            if (bestStart == null || start.isBefore(bestStart)) {
-                best = o
-                bestStart = start
-            }
-        }
-        if (best == null || bestStart == null) {
-            v.setTextViewText(R.id.days, "–")
-            v.setTextViewText(R.id.unit, "")
-            v.setTextViewText(R.id.title, "Takvim boş")
-            v.setTextViewText(R.id.label, "")
-            return
-        }
-        val n = ChronoUnit.DAYS.between(today, bestStart)
-        if (n > 0) {
-            v.setTextViewText(R.id.days, n.toString())
-            v.setTextViewText(R.id.unit, "gün")
+    override fun fill(ctx: Context, v: RemoteViews, plan: Plan?, p: Pal, today: LocalDate) {
+        fun left(n: Long) = if (n <= 0) "Bugün" else if (n == 1L) "Yarın" else "$n gün"
+        val exam = plan?.nextExam(today)
+        val due = plan?.nextDeadline(today)
+        val art: String
+        if (exam != null) {
+            v.setTextViewText(R.id.days, left(ChronoUnit.DAYS.between(today, exam.date)))
+            v.setTextViewText(R.id.title, exam.name)
+            art = exam.art
+        } else if (due != null) {
+            v.setTextViewText(R.id.days, if (due.second.isBefore(today)) "Bu hafta" else left(ChronoUnit.DAYS.between(today, due.second)))
+            v.setTextViewText(R.id.title, due.first)
+            art = "lantern"
         } else {
-            v.setTextViewText(R.id.days, "Bu hafta")
-            v.setTextViewText(R.id.unit, "")
+            v.setTextViewText(R.id.days, "–")
+            v.setTextViewText(R.id.title, "Sınav yok")
+            art = "lantern"
         }
-        v.setTextViewText(R.id.title, best.optString("title"))
-        v.setTextViewText(R.id.label, best.optString("label"))
+        Art.picture(ctx, art, 180, 116)?.let { v.setImageViewBitmap(R.id.art, it) }
     }
 }
 
 class TytWidget : PlannerWidget() {
     override val layout = R.layout.widget_tyt
 
-    override fun fill(context: Context, v: RemoteViews, s: JSONObject?, today: LocalDate) {
-        fun sums(d: JSONObject?): Pair<Int, Int> {
-            val g = d?.optJSONArray("goals") ?: return 0 to 0
-            var c = 0
-            var t = 0
-            for (i in 0 until g.length()) {
-                c += g.getJSONObject(i).optInt("count")
-                t += g.getJSONObject(i).optInt("target")
-            }
-            return c to t
-        }
-        val p = pal(s)
-        v.text(R.id.kicker, p.accent)
-        v.text(R.id.count, p.ink)
-        v.text(R.id.target, p.muted)
-        v.text(R.id.week, p.muted)
-        v.bar(R.id.ring, p.accent, p.track)
-        val (c, t) = sums(Snap.day(s, today))
-        v.setTextViewText(R.id.count, c.toString())
-        v.setTextViewText(R.id.target, "/ $t\nsoru")
-        v.setProgressBar(R.id.ring, 100, if (t <= 0) 0 else (c * 100 / t).coerceIn(0, 100), false)
-        val monday = today.with(DayOfWeek.MONDAY)
-        var wc = 0
-        var wt = 0
-        for (i in 0..6) {
-            val (a, b) = sums(Snap.day(s, monday.plusDays(i.toLong())))
-            wc += a
-            wt += b
-        }
-        v.setTextViewText(R.id.week, "Hafta $wc / $wt")
+    override fun fill(ctx: Context, v: RemoteViews, plan: Plan?, p: Pal, today: LocalDate) {
+        val goals = (plan?.minimum(today) ?: emptyList()).filter { it.kind == "goal" }
+        val target = goals.sumOf { it.target }
+        val count = goals.sumOf { it.count }
+        val met = goals.isNotEmpty() && goals.all { it.done }
+        v.setImageViewBitmap(R.id.ring, Art.ring(ctx, 88, if (target <= 0) 0f else count / target.toFloat(), if (met) p.ok else p.accent, p.line))
+        v.say(R.id.count, "$count", p.ink)
+        v.say(
+            R.id.label,
+            if (target <= 0) "Bugün soru yok" else if (met) "$target soru bitti" else "$target sorudan ${Tr.possessive(count)} bitti",
+            if (met) p.ok else p.muted,
+        )
     }
 }
 
 class WeekWidget : PlannerWidget() {
     override val layout = R.layout.widget_week
 
-    override fun fill(context: Context, v: RemoteViews, s: JSONObject?, today: LocalDate) {
-        val p = pal(s)
-        val labels = intArrayOf(R.id.d0, R.id.d1, R.id.d2, R.id.d3, R.id.d4, R.id.d5, R.id.d6)
-        val dots = intArrayOf(R.id.dot0, R.id.dot1, R.id.dot2, R.id.dot3, R.id.dot4, R.id.dot5, R.id.dot6)
+    override fun fill(ctx: Context, v: RemoteViews, plan: Plan?, p: Pal, today: LocalDate) {
+        val lamps = intArrayOf(R.id.lamp0, R.id.lamp1, R.id.lamp2, R.id.lamp3, R.id.lamp4, R.id.lamp5, R.id.lamp6)
+        val names = intArrayOf(R.id.d0, R.id.d1, R.id.d2, R.id.d3, R.id.d4, R.id.d5, R.id.d6)
+        val numbers = intArrayOf(R.id.n0, R.id.n1, R.id.n2, R.id.n3, R.id.n4, R.id.n5, R.id.n6)
+        v.setColorStateList(R.id.rope, "setImageTintList", ColorStateList.valueOf(p.sl))
         val monday = today.with(DayOfWeek.MONDAY)
         for (i in 0..6) {
-            val date = monday.plusDays(i.toLong())
-            val d = Snap.day(s, date)
-            val hasTasks = Snap.tasks(d).length() > 0
-            val done = if (hasTasks) Snap.allDone(d) else (d?.optBoolean("minMet") ?: false)
-            val (res, color) = when {
-                done && !date.isAfter(today) -> R.drawable.w_dot to p.ok
-                date == today -> R.drawable.w_dot to p.accent
-                date.isBefore(today) && hasTasks -> R.drawable.w_dot to p.warn
-                !hasTasks -> R.drawable.w_dot to p.track
-                else -> R.drawable.w_dot_ring to p.muted
-            }
-            v.setTextViewText(labels[i], Snap.dayShort[i])
-            v.text(labels[i], if (date == today) p.accent else p.muted)
-            v.setImageViewResource(dots[i], res)
-            v.tintImage(dots[i], color)
+            val d = monday.plusDays(i.toLong())
+            v.setImageViewResource(lamps[i], if (!d.isAfter(today) && plan?.lit(d) == true) R.drawable.lantern_lit else R.drawable.lantern_dim)
+            v.say(names[i], dayShort[i], if (d == today) p.accent else p.muted)
+            v.say(numbers[i], "${d.dayOfMonth}", if (d == today) p.accent else p.ink)
         }
     }
 }
@@ -277,16 +178,39 @@ class WeekWidget : PlannerWidget() {
 class NextWidget : PlannerWidget() {
     override val layout = R.layout.widget_next
 
-    override fun fill(context: Context, v: RemoteViews, s: JSONObject?, today: LocalDate) {
-        val p = pal(s)
-        v.text(R.id.star, p.accent)
-        v.text(R.id.kicker, p.accent)
-        v.text(R.id.title, p.ink)
-        val tomorrow = today.plusDays(1)
-        val d = Snap.day(s, tomorrow)
-        val dow = tomorrow.dayOfWeek.value - 1
-        v.setTextViewText(R.id.kicker, "YARIN · ${Snap.dayUpper[dow]} ${tomorrow.dayOfMonth}")
-        val title = Snap.firstOpenTitle(d) ?: d?.optString("note")?.takeIf { it.isNotEmpty() } ?: "Yalnızca minimum"
-        v.setTextViewText(R.id.title, title)
+    override fun fill(ctx: Context, v: RemoteViews, plan: Plan?, p: Pal, today: LocalDate) {
+        val now = nowMinutes()
+        val slots = Timetable.day(ctx, today.dayOfWeek.value)
+        val i = slots.indexOfFirst { now < it.end }
+        val key: String
+        if (i >= 0) {
+            val s = slots[i]
+            key = s.key
+            val next = slots.getOrNull(i + 1)
+            if (now >= s.start) {
+                v.say(R.id.title, "Şimdi ${s.name}, ${Tr.dative(s.end)} kadar", p.ink)
+                v.say(R.id.sub, next?.let { "Sonra ${it.name}, ${Tr.hm(it.start)}" } ?: "Son ders", p.muted)
+            } else {
+                v.say(R.id.title, (if (i == 0) "İlk ders" else "Sonra") + " ${s.name}, ${Tr.hm(s.start)}", p.ink)
+                v.say(R.id.sub, if (i == 0) "Bugün ${slots.size} ders, ${Tr.dative(slots.last().end)} kadar" else "Şimdi ara", p.muted)
+            }
+        } else {
+            val tomorrow = today.plusDays(1)
+            val tasks = plan?.tasks(tomorrow) ?: emptyList()
+            val first = tasks.firstOrNull { !it.done }
+            key = first?.key ?: "diger"
+            v.say(R.id.title, "Yarın: " + (first?.title ?: "yalnızca minimum"), p.ink)
+            val lessons = Timetable.day(ctx, tomorrow.dayOfWeek.value)
+            v.say(
+                R.id.sub,
+                listOfNotNull(
+                    if (tasks.size > 1) "${tasks.size} iş" else null,
+                    lessons.firstOrNull()?.let { "ilk ders ${it.name}, ${Tr.hm(it.start)}" } ?: "okul yok",
+                ).joinToString(", ").replaceFirstChar { if (it == 'i') "İ" else it.uppercase() },
+                p.muted,
+            )
+        }
+        v.icon(R.id.icon, subjectIcon(key), p.tone(key))
+        v.setColorStateList(R.id.arrow, "setImageTintList", ColorStateList.valueOf(p.muted))
     }
 }

@@ -2,15 +2,16 @@
 
 - `plan.json` — haftalık plan, IA durumu ve teslim takvimi. Sohbette planlanır, Claude yazar. Uygulama açılışta ve "Şimdi çek" ile buradan çeker.
 - `progress.json` — uygulamanın yazdığı ilerleme: biten işler, soru sayıları, 20 dk tekrar, uygulamada yapılan düzenlemeler ve ayarlar. Elle değiştirme.
+  - `taskEdits.<id>.date`: iş uygulamada başka güne taşındı. `focus.<gün>`: o gün öne alınan işin id'si. `days.<gün>.ticks`: nottaki günlük işlerden bitenler.
   - `school` (yalnız Okul → "Özeti plana gönder" açıksa): e-Okul'dan ders ortalamaları (`averages`), devamsızlık (`absence`) ve yaklaşan sınavlar (`exams`). Plan yazarken sınav haftalarını buna göre hafiflet. TC, ad ve ham sayfalar burada yoktur.
 
 ## plan.json kuralları
 
 - `updated`: planın yazıldığı an (ISO 8601). Uygulamada yapılan bir düzenleme bu andan **önceyse** plan kazanır, sonraysa düzenleme kazanır. Planı yazmadan önce `progress.json`'daki düzenlemeleri okuyup plana işle.
 - `days[].tasks[].id`: `TARİH#n`. Bir iş bitince `progress.json` → `done` altında bu id ile işaretlenir; id'yi değiştirme.
-- `days[].note`: iş olmayan günün kısa notu (ör. "Yalnızca minimum").
+- `days[].note`: günün kısa notu (ör. "Yalnızca minimum"). "Her gün 20 dk integral (12 Ocak'a kadar)." biçiminde yazılan cümle Minimum kartında işaretlenen bir satır olur.
 - `pieces[]`: IA/EE kartları. `parked: true` olanlar soluk görünür. Uygulamada `next` ve `state` düzenlenebilir.
-- `deadlines[]`: `start`/`end` ISO tarih; tarihsizler `null`. `hot: true` vurgulu görünür. `label` verilirse tarih yerine o yazılır.
+- `deadlines[]`: `start`/`end` ISO tarih; tarihsizler `null`. `hot: true` vurgulu görünür. `label` verilirse tarih yerine o yazılır. Adında "yazılı" geçen tek günlük olanlar Bugün'deki sınav sayacına ve widget'a girer.
 
 ## timetable.json
 
@@ -27,6 +28,6 @@ Okulun ders programı (e-Okul'da yok, Claude elle yazar). Okul sekmesi, ders saa
 }
 ```
 
-- `days`: 1 = Pazartesi … 5 = Cuma; sıra = ders saati (1., 2., …). Boş saat `"-"`.
+- `days`: 1 = Pazartesi … 6 = Cumartesi; sıra = ders saati (1., 2., …). Boş saat `"-"`.
 - `bells`: her ders saatinin başlangıç–bitişi. `default` bütün günler için; bir gün farklıysa (ör. Perşembe uzun gün) o günün numarasıyla ayrıca yazılır. Kilit ekranı akışı yalnız `bells` varsa çalışır.
 - `hours` (isteğe bağlı): e-Okul ders adına göre haftalık saat; yoksa `days`'ten sayılır.

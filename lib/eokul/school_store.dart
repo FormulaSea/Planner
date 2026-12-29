@@ -6,6 +6,7 @@ import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../dates.dart';
+import '../subjects.dart';
 import 'school_data.dart';
 
 /// e-Okul data kept on the phone. Nothing here leaves the phone unless the
@@ -122,6 +123,10 @@ class SchoolStore extends ChangeNotifier {
     try {
       await _lessons.invokeMethod<void>('sync', {
         'json': _manualRaw ?? '',
+        'keys': jsonEncode({
+          for (final day in (jsonDecode(_manualRaw ?? '{}') as Map)['days']?.values ?? const [])
+            for (final n in day as List) '$n'.trim(): subjectKey('$n'),
+        }),
         'enabled': lockScreenLessons && manualTimetable.isNotEmpty && hasBells,
       });
     } catch (_) {}
@@ -134,6 +139,29 @@ class SchoolStore extends ChangeNotifier {
       return b is Map && b.isNotEmpty;
     } catch (_) {
       return false;
+    }
+  }
+
+  /// The lessons of a day with their bell times; empty when the bells are not known.
+  List<TimedLesson> timedLessonsOn(DateTime day) {
+    try {
+      final j = jsonDecode(_manualRaw ?? '{}') as Map;
+      final bells = j['bells'] as Map?;
+      final b = (bells?['${day.weekday}'] ?? bells?['default']) as List?;
+      final names = (j['days'] as Map?)?['${day.weekday}'] as List?;
+      if (b == null || names == null) return const [];
+      int at(Object? v) {
+        final p = '$v'.split(':');
+        return int.parse(p[0]) * 60 + int.parse(p[1]);
+      }
+
+      return [
+        for (var i = 0; i < names.length && i < b.length; i++)
+          if ('${names[i]}'.trim().isNotEmpty && '${names[i]}'.trim() != '-')
+            TimedLesson(i + 1, '${names[i]}'.trim(), at((b[i] as List)[0]), at((b[i] as List)[1])),
+      ];
+    } catch (_) {
+      return const [];
     }
   }
 
@@ -236,7 +264,7 @@ class SchoolStore extends ChangeNotifier {
   List<Lesson> lessonsOn(DateTime day) => timetable[day.weekday] ?? const [];
 
   List<Exam> upcomingExams({int days = 60}) {
-    final today = dateOnly(DateTime.now());
+    final today = dateOnly(clock());
     return exams.where((e) {
       final d = daysBetween(today, parseYmd(e.date));
       return d >= 0 && d <= days;
@@ -256,14 +284,14 @@ class SchoolStore extends ChangeNotifier {
     if (prev != null && setEquals(prev.signatures, probe.signatures)) {
       // Same content: just note that it was checked now, keep the "new" marks.
       pages[probe.key] = SPage(
-          key: prev.key, title: prev.title, url: prev.url, at: DateTime.now(), tables: prev.tables, fresh: prev.fresh);
-      lastRefresh = DateTime.now();
+          key: prev.key, title: prev.title, url: prev.url, at: clock(), tables: prev.tables, fresh: prev.fresh);
+      lastRefresh = clock();
       _changed();
       return null;
     }
     final page = pageFromMessage(msg, previous: prev)!;
     pages[page.key] = page;
-    lastRefresh = DateTime.now();
+    lastRefresh = clock();
     _changed(push: share);
     return page;
   }
@@ -390,7 +418,7 @@ class SchoolStore extends ChangeNotifier {
   /// Outcome of an automatic refresh.
   void syncResult({bool ok = false, bool needLogin = false, String? error}) {
     if (ok) {
-      lastSyncAt = DateTime.now();
+      lastSyncAt = clock();
       lastSyncError = null;
       loginNeeded = false;
     } else {
@@ -404,7 +432,7 @@ class SchoolStore extends ChangeNotifier {
   bool get autoDue {
     if (!autoSync || method != 'edevlet' || loginNeeded || !connectedOnce) return false;
     final last = lastSyncAt;
-    return last == null || DateTime.now().difference(last) > const Duration(hours: 2);
+    return last == null || clock().difference(last) > const Duration(hours: 2);
   }
 
   /// What goes to progress.json when sharing is on: no TC, no name, no raw pages.
@@ -419,11 +447,20 @@ class SchoolStore extends ChangeNotifier {
       };
 
   String exportText() => const JsonEncoder.withIndent(' ').convert({
-        'exported': DateTime.now().toIso8601String(),
+        'exported': clock().toIso8601String(),
         'menu': menu,
         'lastReport': lastReport,
         'pages': redactedExport(pages.values, schoolNo: schoolNo ?? studentNo),
       });
+}
+
+/// A lesson with its bell times, in minutes after midnight.
+class TimedLesson {
+  final int period;
+  final String name;
+  final int start;
+  final int end;
+  const TimedLesson(this.period, this.name, this.start, this.end);
 }
 
 /// The in-app browser only goes to MEB and e-Devlet, and only there are the

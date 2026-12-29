@@ -56,21 +56,11 @@ class SchoolSettingsScreen extends StatelessWidget {
       backgroundColor: c.bg,
       body: SafeArea(
         child: ListView(
-          padding: const EdgeInsets.fromLTRB(12, 4, 20, 32),
+          padding: const EdgeInsets.fromLTRB(16, 4, 16, 32),
           children: [
-            Row(
-              children: [
-                IconButton(
-                  icon: Icon(Icons.arrow_back_rounded, color: c.ink),
-                  onPressed: () => Navigator.of(context).pop(),
-                ),
-                const SizedBox(width: 4),
-                Text('e-Okul ayarları', style: T.display(context, size: 22)),
-              ],
-            ),
-            const SizedBox(height: 12),
+            const SubHeader('e-Okul'),
             Padding(
-              padding: const EdgeInsets.only(left: 8),
+              padding: EdgeInsets.zero,
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
@@ -119,10 +109,10 @@ class SchoolSettingsScreen extends StatelessWidget {
                     ]),
                   ),
                   Section(
-                    title: 'Kilit ekranı',
+                    title: 'Now Bar',
                     child: HairList(children: [
                       row(
-                        'Now Bar\'da ders',
+                        'Dersler',
                         !s.timetableIsManual
                             ? 'Ders programı girilince çalışır'
                             : (!s.hasBells
@@ -133,7 +123,7 @@ class SchoolSettingsScreen extends StatelessWidget {
                       const _LiveStatus(),
                       row('Now Bar\'da dene', '5 dakikalık örnek kart gönderir; Planner bundan sonra Now Bar ayarlarında görünür',
                           Icon(Icons.play_arrow_rounded, color: c.sl), onTap: s.testLockScreen),
-                      row('Programı kilit ekranı görünümünde aç', 'Now Bar kartına dokununca açılan sayfa',
+                      row('Ders programı sayfasını aç', 'Now Bar kartına dokununca açılan sayfa',
                           Icon(Icons.chevron_right_rounded, color: c.muted),
                           onTap: s.openLockScreenTimetable),
                     ]),
@@ -348,19 +338,10 @@ Future<void> showLoginSheet(BuildContext context) {
         const SizedBox(height: 14),
         Row(
           children: [
-            FilledButton(
-              style: FilledButton.styleFrom(
-                backgroundColor: c.ink,
-                foregroundColor: c.bg,
-                minimumSize: const Size(0, 40),
-                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
-              ),
-              onPressed: () async {
-                await s.setLogin(tc.text, no.text);
-                if (ctx.mounted) Navigator.pop(ctx);
-              },
-              child: const Text('Kaydet', style: TextStyle(fontWeight: FontWeight.w600)),
-            ),
+            PrimaryButton('Kaydet', onTap: () async {
+              await s.setLogin(tc.text, no.text);
+              if (ctx.mounted) Navigator.pop(ctx);
+            }),
             const SizedBox(width: 10),
             if (s.hasLogin)
               TextButton(

@@ -1,0 +1,291 @@
+{
+  "source": "11A Ders Programı (23.11.2026), okul + kurs",
+  "days": {
+    "1": [
+      "Türk Dili ve Edebiyatı",
+      "Türk Dili ve Edebiyatı",
+      "Fizik",
+      "Fizik",
+      "Kimya",
+      "Kimya",
+      "Fizik",
+      "Fizik",
+      "Fizik"
+    ],
+    "2": [
+      "İngilizce",
+      "Kur'an-ı Kerim",
+      "Kimya",
+      "İngilizce",
+      "Felsefe",
+      "Hitabet",
+      "Matematik",
+      "Matematik",
+      "Felsefe"
+    ],
+    "3": [
+      "Hitabet",
+      "Kur'an-ı Kerim",
+      "Kimya",
+      "Tefsir",
+      "Küresel Politika",
+      "Küresel Politika",
+      "İngilizce",
+      "Tarih",
+      "Kurs · Türkçe"
+    ],
+    "4": [
+      "İngilizce",
+      "Tefsir",
+      "Matematik",
+      "Matematik",
+      "Küresel Politika",
+      "Küresel Politika",
+      "Türk Dili ve Edebiyatı",
+      "Türk Dili ve Edebiyatı",
+      "Kurs · Geometri",
+      "Kurs · Tarih",
+      "Kurs · Coğrafya"
+    ],
+    "5": [
+      "Türk Dili ve Edebiyatı",
+      "İngilizce",
+      "Matematik",
+      "Matematik",
+      "İngilizce",
+      "Tarih",
+      "Akaid",
+      "Kur'an-ı Kerim",
+      "Kurs · Kimya",
+      "Kurs · Matematik",
+      "Kurs · Geometri"
+    ],
+    "6": [
+      "Kurs · Fizik",
+      "Kurs · Fizik",
+      "Kurs · Matematik",
+      "Kurs · Matematik",
+      "Kurs · Kimya",
+      "Kurs · Biyoloji",
+      "Kurs · Biyoloji"
+    ]
+  },
+  "hours": {
+    "Matematik": 6,
+    "İngilizce": 6,
+    "Fizik": 5,
+    "Türk Dili ve Edebiyatı": 5,
+    "Kimya": 4,
+    "Küresel Politika": 4,
+    "Kur'an-ı Kerim": 3,
+    "Hitabet": 2,
+    "Felsefe": 2,
+    "Tefsir": 2,
+    "Tarih": 2,
+    "Mesleki Arapça": 2,
+    "Akaid": 1,
+    "Beden / Sanat / Müzik": 1
+  },
+  "bells": {
+    "default": [
+      [
+        "08:10",
+        "08:50"
+      ],
+      [
+        "09:00",
+        "09:40"
+      ],
+      [
+        "09:50",
+        "10:30"
+      ],
+      [
+        "10:40",
+        "11:20"
+      ],
+      [
+        "11:30",
+        "12:10"
+      ],
+      [
+        "12:20",
+        "13:00"
+      ],
+      [
+        "14:10",
+        "14:50"
+      ],
+      [
+        "15:00",
+        "15:40"
+      ],
+      [
+        "15:50",
+        "16:30"
+      ]
+    ],
+    "3": [
+      [
+        "08:10",
+        "08:50"
+      ],
+      [
+        "09:00",
+        "09:40"
+      ],
+      [
+        "09:50",
+        "10:30"
+      ],
+      [
+        "10:40",
+        "11:20"
+      ],
+      [
+        "11:30",
+        "12:10"
+      ],
+      [
+        "12:20",
+        "13:00"
+      ],
+      [
+        "14:10",
+        "14:50"
+      ],
+      [
+        "15:00",
+        "15:40"
+      ],
+      [
+        "15:50",
+        "16:30"
+      ]
+    ],
+    "4": [
+      [
+        "08:10",
+        "08:50"
+      ],
+      [
+        "09:00",
+        "09:40"
+      ],
+      [
+        "09:50",
+        "10:30"
+      ],
+      [
+        "10:40",
+        "11:20"
+      ],
+      [
+        "11:30",
+        "12:10"
+      ],
+      [
+        "12:20",
+        "13:00"
+      ],
+      [
+        "14:10",
+        "14:50"
+      ],
+      [
+        "15:00",
+        "15:40"
+      ],
+      [
+        "15:50",
+        "16:30"
+      ],
+      [
+        "16:40",
+        "17:20"
+      ],
+      [
+        "17:30",
+        "18:10"
+      ]
+    ],
+    "6": [
+      [
+        "07:35",
+        "08:10"
+      ],
+      [
+        "08:20",
+        "08:55"
+      ],
+      [
+        "09:05",
+        "09:40"
+      ],
+      [
+        "09:50",
+        "10:25"
+      ],
+      [
+        "10:35",
+        "11:10"
+      ],
+      [
+        "11:20",
+        "11:55"
+      ],
+      [
+        "12:05",
+        "12:40"
+      ]
+    ],
+    "5": [
+      [
+        "08:10",
+        "08:50"
+      ],
+      [
+        "09:00",
+        "09:40"
+      ],
+      [
+        "09:50",
+        "10:30"
+      ],
+      [
+        "10:40",
+        "11:20"
+      ],
+      [
+        "11:30",
+        "12:10"
+      ],
+      [
+        "12:20",
+        "13:00"
+      ],
+      [
+        "14:10",
+        "14:50"
+      ],
+      [
+        "15:00",
+        "15:40"
+      ],
+      [
+        "16:00",
+        "16:40"
+      ],
+      [
+        "16:50",
+        "17:30"
+      ],
+      [
+        "17:40",
+        "18:20"
+      ]
+    ]
+  },
+  "bellsNote": "Cuma okul saatleri ve Cumartesi başlangıcı tahmin: Cuma öğle arası 13:00-13:40 varsayıldı (kurs 16:00'da), Cumartesi 12:40'ta bitecek şekilde 07:35 başlangıç.",
+  "note": "Kurs olan günlerde (Çar, Per, Cum) 9. ders yerine kurs; kurs yoksa 9. ders 15:50."
+}

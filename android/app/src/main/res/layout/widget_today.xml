@@ -1,64 +1,20 @@
 <?xml version="1.0" encoding="utf-8"?>
-<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
-    android:id="@+id/root" android:layout_width="match_parent" android:layout_height="match_parent"
-    android:background="@drawable/w_bg_midnight" android:padding="16dp">
-    <LinearLayout android:layout_width="match_parent" android:layout_height="match_parent" android:orientation="vertical">
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android" android:id="@+id/root" android:layout_width="match_parent" android:layout_height="match_parent" android:background="@drawable/w_bg_light" android:clipToOutline="true" android:orientation="horizontal">
+    <ImageView android:id="@+id/art" android:layout_width="118dp" android:layout_height="match_parent" android:background="#0A0F24" android:scaleType="centerCrop" android:src="@drawable/lantern_lit"/>
+    <LinearLayout android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1" android:gravity="center_vertical" android:orientation="vertical" android:paddingHorizontal="16dp" android:paddingVertical="12dp">
         <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal">
-            <TextView android:id="@+id/kicker" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1"
-                android:text="BUGÜN" android:textColor="#F0894A" android:textSize="10.5sp" android:fontFamily="monospace" android:letterSpacing="0.04"/>
-            <TextView android:id="@+id/carried" android:layout_width="wrap_content" android:layout_height="wrap_content"
-                android:textColor="#E7B24E" android:textSize="10.5sp" android:fontFamily="monospace" android:visibility="gone"/>
+            <TextView android:id="@+id/kicker" android:layout_width="0dp" android:layout_height="wrap_content" android:textSize="12sp" android:textColor="#C4410C" android:fontFamily="sans-serif-medium" android:maxLines="1" android:ellipsize="end" android:layout_weight="1" android:text="Günün işi"/>
+            <TextView android:id="@+id/carried" android:layout_width="wrap_content" android:layout_height="wrap_content" android:textSize="12sp" android:textColor="#9A5B0A" android:maxLines="1" android:ellipsize="end" android:visibility="gone" android:text=""/>
         </LinearLayout>
-        <TextView android:id="@+id/title" android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1"
-            android:layout_marginTop="6dp" android:text="Planner" android:textColor="#F1EEE8" android:textSize="18sp"
-            android:fontFamily="sans-serif-medium" android:maxLines="2" android:ellipsize="end"/>
-        <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal"
-            android:gravity="bottom">
-            <LinearLayout android:id="@+id/goal1" android:layout_width="0dp" android:layout_height="wrap_content"
-                android:layout_weight="1" android:layout_marginEnd="12dp" android:orientation="vertical">
-                <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal">
-                    <TextView android:id="@+id/goal1_name" android:layout_width="0dp" android:layout_height="wrap_content"
-                        android:layout_weight="1" android:textColor="#F1EEE8" android:textSize="11.5sp" android:maxLines="1" android:ellipsize="end"/>
-                    <TextView android:id="@+id/goal1_count" android:layout_width="wrap_content" android:layout_height="wrap_content"
-                        android:textColor="#A19C92" android:textSize="11sp" android:fontFamily="monospace"/>
-                </LinearLayout>
-                <ProgressBar android:id="@+id/goal1_bar" style="?android:attr/progressBarStyleHorizontal"
-                    android:layout_width="match_parent" android:layout_height="5dp" android:layout_marginTop="5dp"
-                    android:max="100" android:progress="0" android:indeterminate="false" android:progressDrawable="@drawable/w_bar"
-                    android:progressTint="#F1EEE8" android:progressBackgroundTint="#2A2926"/>
-            </LinearLayout>
-            <LinearLayout android:id="@+id/goal2" android:layout_width="0dp" android:layout_height="wrap_content"
-                android:layout_weight="1" android:layout_marginEnd="12dp" android:orientation="vertical">
-                <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal">
-                    <TextView android:id="@+id/goal2_name" android:layout_width="0dp" android:layout_height="wrap_content"
-                        android:layout_weight="1" android:textColor="#F1EEE8" android:textSize="11.5sp" android:maxLines="1" android:ellipsize="end"/>
-                    <TextView android:id="@+id/goal2_count" android:layout_width="wrap_content" android:layout_height="wrap_content"
-                        android:textColor="#A19C92" android:textSize="11sp" android:fontFamily="monospace"/>
-                </LinearLayout>
-                <ProgressBar android:id="@+id/goal2_bar" style="?android:attr/progressBarStyleHorizontal"
-                    android:layout_width="match_parent" android:layout_height="5dp" android:layout_marginTop="5dp"
-                    android:max="100" android:progress="0" android:indeterminate="false" android:progressDrawable="@drawable/w_bar"
-                    android:progressTint="#F1EEE8" android:progressBackgroundTint="#2A2926"/>
-            </LinearLayout>
-            <LinearLayout android:id="@+id/goal3" android:layout_width="0dp" android:layout_height="wrap_content"
-                android:layout_weight="1" android:layout_marginEnd="12dp" android:orientation="vertical">
-                <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal">
-                    <TextView android:id="@+id/goal3_name" android:layout_width="0dp" android:layout_height="wrap_content"
-                        android:layout_weight="1" android:textColor="#F1EEE8" android:textSize="11.5sp" android:maxLines="1" android:ellipsize="end"/>
-                    <TextView android:id="@+id/goal3_count" android:layout_width="wrap_content" android:layout_height="wrap_content"
-                        android:textColor="#A19C92" android:textSize="11sp" android:fontFamily="monospace"/>
-                </LinearLayout>
-                <ProgressBar android:id="@+id/goal3_bar" style="?android:attr/progressBarStyleHorizontal"
-                    android:layout_width="match_parent" android:layout_height="5dp" android:layout_marginTop="5dp"
-                    android:max="100" android:progress="0" android:indeterminate="false" android:progressDrawable="@drawable/w_bar"
-                    android:progressTint="#F1EEE8" android:progressBackgroundTint="#2A2926"/>
-            </LinearLayout>
-            <LinearLayout android:layout_width="wrap_content" android:layout_height="wrap_content" android:orientation="horizontal"
-                android:gravity="center_vertical">
-                <ImageView android:id="@+id/review_box" android:layout_width="18dp" android:layout_height="18dp" android:src="@drawable/w_box"/>
-                <TextView android:id="@+id/review_label" android:layout_width="wrap_content" android:layout_height="wrap_content"
-                    android:layout_marginStart="6dp" android:text="20 dk" android:textColor="#F1EEE8" android:textSize="11.5sp"/>
-            </LinearLayout>
+        <TextView android:id="@+id/title" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="2dp" android:ellipsize="end" android:fontFamily="sans-serif-medium" android:maxLines="2" android:text="Lab: 25 ve 30 °C" android:textColor="#141414" android:textSize="16sp"/>
+        <LinearLayout android:id="@+id/row1" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="5dp" android:gravity="center_vertical" android:orientation="horizontal">
+            <ImageView android:id="@+id/icon1" android:layout_width="16dp" android:layout_height="16dp" android:layout_marginEnd="6dp" android:src="@drawable/ic_s_fizik" android:tint="#57534C"/>
+            <TextView android:id="@+id/text1" android:layout_width="wrap_content" android:layout_height="wrap_content" android:textSize="12sp" android:textColor="#34322E" android:maxLines="1" android:ellipsize="end"  android:text="Fizik D.4"/>
         </LinearLayout>
+        <LinearLayout android:id="@+id/row2" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="5dp" android:gravity="center_vertical" android:orientation="horizontal">
+            <ImageView android:id="@+id/icon2" android:layout_width="16dp" android:layout_height="16dp" android:layout_marginEnd="6dp" android:src="@drawable/ic_s_target" android:tint="#57534C"/>
+            <TextView android:id="@+id/text2" android:layout_width="wrap_content" android:layout_height="wrap_content" android:textSize="12sp" android:textColor="#34322E" android:maxLines="1" android:ellipsize="end"  android:text="Minimum 1 / 4"/>
+        </LinearLayout>
+        <TextView android:id="@+id/done" android:layout_width="wrap_content" android:layout_height="36dp" android:layout_marginTop="8dp" android:background="@drawable/w_btn" android:backgroundTint="#141414" android:fontFamily="sans-serif-medium" android:gravity="center" android:paddingHorizontal="16dp" android:text="Bitti" android:textColor="#FAF9F7" android:textSize="12sp"/>
     </LinearLayout>
-</FrameLayout>
+</LinearLayout>

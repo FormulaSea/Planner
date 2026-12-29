@@ -160,8 +160,12 @@ class Reminders {
   bool sunday;
   int sundayTime;
 
+  /// Shows the evening's task and minimum in the Now Bar instead of plain reminders.
+  bool nowBar;
+
   Reminders({
     this.enabled = true,
+    this.nowBar = true,
     Map<String, int>? taskTimes,
     this.minimum = true,
     this.minimumTime = 21 * 60 + 30,
@@ -175,6 +179,7 @@ class Reminders {
     final t = _map(j['taskTimes']);
     return Reminders(
       enabled: _bool(j['enabled'], d.enabled),
+      nowBar: _bool(j['nowBar'], d.nowBar),
       taskTimes: {for (final k in const ['mw', 'tf', 'we']) k: _int(t[k], d.taskTimes[k]!)},
       minimum: _bool(j['minimum'], d.minimum),
       minimumTime: _int(j['minimumTime'], d.minimumTime),
@@ -186,6 +191,7 @@ class Reminders {
 
   Map<String, dynamic> toJson() => {
         'enabled': enabled,
+        'nowBar': nowBar,
         'taskTimes': taskTimes,
         'minimum': minimum,
         'minimumTime': minimumTime,
@@ -196,6 +202,7 @@ class Reminders {
 }
 
 class Settings {
+  String name; // used in the greeting; empty = no name
   List<Goal> goals;
   List<Subject> subjects;
   int reviewMinutes;
@@ -210,6 +217,7 @@ class Settings {
   Settings({
     required this.goals,
     required this.subjects,
+    this.name = 'Kerem',
     this.reviewMinutes = 20,
     this.carryOver = true,
     this.theme = 'midnight',
@@ -247,6 +255,7 @@ class Settings {
         _list(j['subjects']).map((e) => Subject.fromJson(_map(e))).where((s) => s.name.isNotEmpty).toList();
     return Settings(
       goals: j.containsKey('goals') ? goals.take(maxGoals).toList() : d.goals,
+      name: _str(j['name'], d.name),
       subjects: j.containsKey('subjects') ? subjects : d.subjects,
       reviewMinutes: _int(j['reviewMinutes'], d.reviewMinutes),
       carryOver: _bool(j['carryOver'], d.carryOver),
@@ -260,6 +269,7 @@ class Settings {
   }
 
   Map<String, dynamic> toJson() => {
+        'name': name,
         'goals': goals.map((g) => g.toJson()).toList(),
         'subjects': subjects.map((s) => s.toJson()).toList(),
         'reviewMinutes': reviewMinutes,
@@ -276,14 +286,18 @@ class Settings {
 class DayProgress {
   Map<String, int> counts;
   bool review;
-  DayProgress({Map<String, int>? counts, this.review = false}) : counts = counts ?? {};
+  Set<String> ticks; // daily items from the plan's note that are done, by name
+  DayProgress({Map<String, int>? counts, this.review = false, Set<String>? ticks})
+      : counts = counts ?? {},
+        ticks = ticks ?? {};
 
   factory DayProgress.fromJson(Map<String, dynamic> j) {
     final c = _map(j['counts']);
-    return DayProgress(counts: {for (final e in c.entries) e.key: _int(e.value)}, review: _bool(j['review']));
+    return DayProgress(counts: {for (final e in c.entries) e.key: _int(e.value)}, review: _bool(j['review']),
+        ticks: {for (final t in _list(j['ticks'])) if (t is String) t});
   }
 
-  Map<String, dynamic> toJson() => {'counts': counts, 'review': review};
+  Map<String, dynamic> toJson() => {'counts': counts, 'review': review, if (ticks.isNotEmpty) 'ticks': ticks.toList()};
 }
 
 /// A change made in the app. It wins over the plan only if made after the plan was written.
@@ -323,6 +337,7 @@ class Progress {
   List<AddedTask> added;
   Map<String, Edit> pieceEdits; // piece id -> edit
   Map<String, String> removedAt; // plan task id removed in the app -> when
+  Map<String, String> focus; // date -> id of the task put first in the app
 
   Progress({
     Map<String, DayProgress>? days,
@@ -331,12 +346,14 @@ class Progress {
     List<AddedTask>? added,
     Map<String, Edit>? pieceEdits,
     Map<String, String>? removedAt,
+    Map<String, String>? focus,
   })  : days = days ?? {},
         done = done ?? {},
         taskEdits = taskEdits ?? {},
         added = added ?? [],
         pieceEdits = pieceEdits ?? {},
-        removedAt = removedAt ?? {};
+        removedAt = removedAt ?? {},
+        focus = focus ?? {};
 
   factory Progress.fromJson(Map<String, dynamic> j) => Progress(
         days: {for (final e in _map(j['days']).entries) e.key: DayProgress.fromJson(_map(e.value))},
@@ -345,6 +362,7 @@ class Progress {
         added: _list(j['added']).map((e) => AddedTask.fromJson(_map(e))).toList(),
         pieceEdits: {for (final e in _map(j['pieceEdits']).entries) e.key: Edit.fromJson(_map(e.value))},
         removedAt: {for (final e in _map(j['removed']).entries) e.key: _str(e.value)},
+        focus: {for (final e in _map(j['focus']).entries) e.key: _str(e.value)},
       );
 
   Map<String, dynamic> toJson() => {
@@ -354,7 +372,45 @@ class Progress {
         'added': added.map((a) => a.toJson()).toList(),
         'pieceEdits': {for (final e in pieceEdits.entries) e.key: e.value.toJson()},
         'removed': removedAt,
+        if (focus.isNotEmpty) 'focus': focus,
       };
 
   DayProgress day(String date) => days.putIfAbsent(date, () => DayProgress());
+}
+
+/// One line of the day's minimum: a question goal, a daily item from the plan's note, or the review.
+class MinItem {
+  final String kind; // goal | tick | review
+  final String name;
+  final String note;
+  final int count;
+  final int target;
+  final bool done;
+  const MinItem({required this.kind, required this.name, this.note = '', this.count = 0, this.target = 0, required this.done});
+
+  Map<String, dynamic> toJson() => {'kind': kind, 'name': name, 'count': count, 'target': target, 'done': done};
+}
+
+/// A daily item written in a day's note ("Her gün 20 dk integral (12 Ocak'a kadar).").
+class DailyItem {
+  final String name;
+  final String until;
+  const DailyItem(this.name, this.until);
+}
+
+final _daily = RegExp(r'[Hh]er gün\s+([^.(]+?)\s*(?:\(([^)]*)\))?\s*(?:\.|$)');
+
+List<DailyItem> dailyItems(String note) =>
+    [for (final m in _daily.allMatches(note)) DailyItem(m.group(1)!.trim(), (m.group(2) ?? '').trim())];
+
+/// The note without its daily items.
+String plainNote(String note) => note.replaceAll(_daily, '').replaceAll(RegExp(r'\s+'), ' ').trim();
+
+/// An exam from the plan or from e-Okul.
+class ExamItem {
+  final String key; // subject key, see subjects.dart
+  final String name;
+  final String detail;
+  final String date;
+  const ExamItem({required this.key, required this.name, this.detail = '', required this.date});
 }
