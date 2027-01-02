@@ -2,6 +2,6 @@ Starting: Intent { cmp=com.formulasea.planner/.MainActivity }
 Status: ok
 LaunchState: COLD
 Activity: com.formulasea.planner/.MainActivity
-TotalTime: 3025
-WaitTime: 3155
+TotalTime: 4041
+WaitTime: 4064
 Complete
