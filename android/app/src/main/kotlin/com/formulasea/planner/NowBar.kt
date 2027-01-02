@@ -248,7 +248,8 @@ object NowBar {
     }
 
     fun openSettings(ctx: Context) {
-        for (action in listOf("android.settings.MANAGE_APP_PROMOTED_NOTIFICATIONS", "android.settings.APP_NOTIFICATION_PROMOTION_SETTINGS", Settings.ACTION_APP_NOTIFICATION_SETTINGS)) {
+        val actions = Remote.strings(ctx, "promotionSettings", listOf("android.settings.MANAGE_APP_PROMOTED_NOTIFICATIONS", "android.settings.APP_NOTIFICATION_PROMOTION_SETTINGS"))
+        for (action in actions + Settings.ACTION_APP_NOTIFICATION_SETTINGS) {
             try {
                 ctx.startActivity(Intent(action).putExtra(Settings.EXTRA_APP_PACKAGE, ctx.packageName).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
                 return
@@ -277,6 +278,8 @@ object NowBar {
             if (Timetable.onLockScreen(ctx)) for (m in s.start + 10 until s.end step 10) marks.add(m)
         }
         if (slots.isNotEmpty()) marks.add(slots.first().start - 50)
+        // Wake every three hours as well, so Remote can look for a new timetable.
+        marks.add((now / 180 + 1) * 180)
         if (plan?.nowBar == true) {
             marks.add(plan.taskTime(today))
             if (plan.minimumOn) marks.add(plan.minimumTime)
@@ -294,6 +297,20 @@ class LessonReceiver : BroadcastReceiver() {
         if (intent.action == Intent.ACTION_MY_PACKAGE_REPLACED) UpdateInstaller.finished(context)
         Widgets.update(context)
         NowBar.refresh(context)
+        // Then, off the main thread, look for a new timetable or config in the repo.
+        val done = goAsync()
+        val ctx = context.applicationContext
+        Thread {
+            try {
+                val force = intent.action != "com.formulasea.planner.LESSON_TICK"
+                if (Remote.pull(ctx, force)) {
+                    Widgets.update(ctx)
+                    NowBar.refresh(ctx)
+                }
+            } finally {
+                done.finish()
+            }
+        }.start()
     }
 }
 

@@ -31,3 +31,13 @@ Okulun ders programı (e-Okul'da yok, Claude elle yazar). Okul sekmesi, ders saa
 - `days`: 1 = Pazartesi … 6 = Cumartesi; sıra = ders saati (1., 2., …). Boş saat `"-"`.
 - `bells`: her ders saatinin başlangıç–bitişi. `default` bütün günler için; bir gün farklıysa (ör. Perşembe uzun gün) o günün numarasıyla ayrıca yazılır. Kilit ekranı akışı yalnız `bells` varsa çalışır.
 - `hours` (isteğe bağlı): e-Okul ders adına göre haftalık saat; yoksa `days`'ten sayılır.
+
+## Güncelleme gerektirmeyen değişiklikler
+
+`timetable.json` ve `config.json`'u telefon kendisi de okur (raw.githubusercontent.com): açılışta, açılışta açılmasa bile her zil/gece yarısı/3 saatte bir ve telefon yeniden başlayınca. Ders saati, ders adı, zil değişikliği ya da `config.json`'daki bir ayar için APK çıkarma; dosyayı değiştirip `main`'e push'la. Yalnız `data/**` değişen commit'ler build tetiklemez.
+
+## config.json
+
+Kodu değiştirmeden ayarlanan küçük şeyler. Bilinmeyen anahtarlar yok sayılır.
+
+- `promotionSettings`: "Canlı güncelleme ayarı" düğmesinin sırayla denediği Android ayar sayfası eylemleri (açılamayan atlanır, en sonda bildirim ayarları).

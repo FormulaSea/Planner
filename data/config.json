@@ -1,0 +1,6 @@
+{
+  "promotionSettings": [
+    "android.settings.MANAGE_APP_PROMOTED_NOTIFICATIONS",
+    "android.settings.APP_NOTIFICATION_PROMOTION_SETTINGS"
+  ]
+}

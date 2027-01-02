@@ -27,6 +27,18 @@ object Timetable {
         prefs(ctx).edit().putString("json", json ?: "").putString("keys", keys ?: "").putBoolean("enabled", enabled).apply()
     }
 
+    /**
+     * A timetable.json read from the repo by [Remote]. Keeps the subject keys and the
+     * lock-screen switch the app sent; names it has not seen yet get "diger".
+     */
+    fun replace(ctx: Context, raw: String): Boolean {
+        val j = try { JSONObject(raw) } catch (e: Exception) { return false }
+        if (j.optJSONObject("days") == null || j.optJSONObject("bells") == null) return false
+        if (raw == prefs(ctx).getString("json", "")) return false
+        prefs(ctx).edit().putString("json", raw).apply()
+        return true
+    }
+
     /** Whether the lessons may be shown on the lock screen. */
     fun onLockScreen(ctx: Context) = prefs(ctx).getBoolean("enabled", false)
 
