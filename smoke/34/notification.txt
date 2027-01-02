@@ -1,4 +1,4 @@
-    NotificationRecord(0x0074907b: pkg=com.formulasea.planner user=UserHandle{0} id=7312 tag=null importance=3 key=0|com.formulasea.planner|7312|null|10192: Notification(channel=evening_live shortcut=null contentView=null vibrate=null sound=null defaults=0x0 flags=0xa color=0xfff4a27a category=progress actions=2 vis=PUBLIC))
+    NotificationRecord(0x0583f83f: pkg=com.formulasea.planner user=UserHandle{0} id=7312 tag=null importance=3 key=0|com.formulasea.planner|7312|null|10192: Notification(channel=evening_live shortcut=null contentView=null vibrate=null sound=null defaults=0x0 flags=0xa color=0xfff4a27a category=progress actions=2 vis=PUBLIC))
       uid=10192 userId=0
       opPkg=com.formulasea.planner
       icon=Icon(typ=RESOURCE pkg=com.formulasea.planner id=0x7f070088)
@@ -10,11 +10,11 @@
       groupKey=0|com.formulasea.planner|7312|null|10192
       notification=
             fullscreenIntent=null
-            contentIntent=PendingIntent{fc92e98: PendingIntentRecord{fc58a5a com.formulasea.planner startActivity (allowlist: a311ab5:+30s0ms/0/NOTIFICATION_SERVICE/NotificationManagerService)}}
-            deleteIntent=PendingIntent{66b56f1: PendingIntentRecord{3295613 com.formulasea.planner broadcastIntent (allowlist: a311ab5:+30s0ms/0/NOTIFICATION_SERVICE/NotificationManagerService)}}
+            contentIntent=PendingIntent{e8e150c: PendingIntentRecord{659e41e com.formulasea.planner startActivity (allowlist: 6f66dc3:+30s0ms/0/NOTIFICATION_SERVICE/NotificationManagerService)}}
+            deleteIntent=PendingIntent{30ce55: PendingIntentRecord{638c76d com.formulasea.planner broadcastIntent (allowlist: 6f66dc3:+30s0ms/0/NOTIFICATION_SERVICE/NotificationManagerService)}}
             number=0
             groupAlertBehavior=0
-            when=1798569060560
+            when=1798914660232
             tickerText=null
             vis=1
             contentView=null
@@ -23,4 +23,4 @@
             color=0xfff4a27a
             timeout=unknown
             actions={
-                [0] "+5" -> PendingIntent{f97a2d6: PendingIntentRecord{685a050 com.formulasea.planner broadcastIntent (allowlist: a311ab5:+30s0ms/0/NOTIFICATION_SERVICE/NotificationManagerService)}}
+                [0] "+5" -> PendingIntent{e63f06a: PendingIntentRecord{3b46384 com.formulasea.planner broadcastIntent (allowlist: 6f66dc3:+30s0ms/0/NOTIFICATION_SERVICE/NotificationManagerService)}}
